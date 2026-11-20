@@ -2,7 +2,7 @@ import type { Request, Response } from "express";
 import type { Firestore } from "firebase-admin/firestore";
 import type { AuthLocals } from "../middleware/authenticate.ts";
 import { ApiError } from "../middleware/errorHandler.ts";
-import { issueQr } from "../services/qr.service.ts";
+import { issueQr, validateQr } from "../services/qr.service.ts";
 import { isFirestoreDocumentId } from "../utils/documentId.ts";
 
 export function createIssueQrController(firestore: Firestore) {
@@ -24,5 +24,33 @@ export function createIssueQrController(firestore: Firestore) {
 
     const result = await issueQr(firestore, res.locals.uid, body.sessionId);
     res.set("Cache-Control", "no-store").status(200).json(result);
+  };
+}
+
+export function createValidateQrController(firestore: Firestore) {
+  return async (req: Request, res: Response<unknown, AuthLocals>) => {
+    if (req.is("application/json") === false) {
+      throw new ApiError(415, "UNSUPPORTED_MEDIA_TYPE", "Use Content-Type application/json.");
+    }
+
+    const body: unknown = req.body;
+    if (
+      body === null ||
+      typeof body !== "object" ||
+      !("sessionId" in body) ||
+      !("qrPayload" in body) ||
+      Object.keys(body).length !== 2 ||
+      !isFirestoreDocumentId(body.sessionId) ||
+      typeof body.qrPayload !== "string"
+    ) {
+      throw new ApiError(400, "VALIDATION_ERROR", "Send only a valid sessionId and a qrPayload string.");
+    }
+
+    const { sessionId, qrPayload } = body;
+    await validateQr(firestore, sessionId, qrPayload);
+    res.set("Cache-Control", "no-store").status(200).json({
+      ok: true,
+      data: { sessionId, qrVerified: true },
+    });
   };
 }

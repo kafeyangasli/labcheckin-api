@@ -22,6 +22,8 @@ Standalone Express and TypeScript API for LabCheckIn. The foundation initializes
 
 ## Routes
 
+See the [Indonesian API documentation](docs/api.md) for request, response, and Expo examples.
+
 | Method and path | Authentication | Success |
 | --- | --- | --- |
 | `GET /health` | Public | `200` with `{"status":"ok"}`. Reports process liveness only. |
