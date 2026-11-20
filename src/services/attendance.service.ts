@@ -1,0 +1,95 @@
+import type { Firestore, Transaction } from "firebase-admin/firestore";
+import { ApiError } from "../middleware/errorHandler.ts";
+import { isFirestoreDocumentId } from "../utils/documentId.ts";
+import { isCoordinates } from "../utils/geo.ts";
+import { readQrToken, requireOpenSession, verifyActiveQr } from "./qr.service.ts";
+
+function readCheckInRequest(body: unknown) {
+  if (
+    body === null ||
+    typeof body !== "object" ||
+    !("sessionId" in body) ||
+    !isFirestoreDocumentId(body.sessionId) ||
+    !("qrPayload" in body)
+  ) {
+    throw new ApiError(400, "VALIDATION_ERROR", "Send a valid sessionId, qrPayload, and location.");
+  }
+  if (!("location" in body) || body.location == null) {
+    throw new ApiError(422, "LOCATION_UNAVAILABLE", "A device location is required.");
+  }
+  if (Object.keys(body).length !== 3) {
+    throw new ApiError(400, "VALIDATION_ERROR", "Send only sessionId, qrPayload, and location.");
+  }
+
+  const location = body.location;
+  if (
+    !isCoordinates(location) ||
+    !("accuracyMeters" in location) ||
+    typeof location.accuracyMeters !== "number" ||
+    !Number.isFinite(location.accuracyMeters) ||
+    location.accuracyMeters < 0 ||
+    Object.keys(location).length !== 3
+  ) {
+    throw new ApiError(400, "VALIDATION_ERROR", "Send valid latitude, longitude, and accuracyMeters.");
+  }
+
+  const { latitude, longitude, accuracyMeters } = location;
+  return { sessionId: body.sessionId, qrPayload: body.qrPayload, location: { latitude, longitude, accuracyMeters } };
+}
+
+// Use the same write transaction for these reads and any subsequent participation creation.
+// The caller must supply a Firebase-verified UID and still enforce the approved location policy.
+export async function validateQrAndStudentEligibility(
+  firestore: Firestore,
+  transaction: Transaction,
+  studentUid: string,
+  body: unknown,
+) {
+  const { sessionId, qrPayload, location } = readCheckInRequest(body);
+  const token = readQrToken(qrPayload, sessionId);
+
+  if (!isFirestoreDocumentId(studentUid)) {
+    throw new ApiError(403, "FORBIDDEN", "A student profile is required to check in.");
+  }
+  const profile = await transaction.get(firestore.collection("users").doc(studentUid));
+  if (profile.get("role") !== "student" || profile.get("requestedRole") !== "student") {
+    throw new ApiError(403, "FORBIDDEN", "A student profile is required to check in.");
+  }
+
+  const sessionRef = firestore.collection("sessions").doc(sessionId);
+  const session = await transaction.get(sessionRef);
+  if (!session.exists) {
+    throw new ApiError(404, "NOT_FOUND", "Session not found.");
+  }
+  const classId: unknown = session.get("classId");
+  const assistantId: unknown = session.get("assistantId");
+  if (!isFirestoreDocumentId(classId) || !isFirestoreDocumentId(assistantId)) {
+    throw new Error("Session has an invalid class or assistant reference.");
+  }
+
+  const membershipId = `${classId}_${studentUid}`;
+  if (!isFirestoreDocumentId(membershipId)) {
+    throw new ApiError(403, "NOT_ENROLLED", "An active class membership is required.");
+  }
+  const membership = await transaction.get(firestore.collection("memberships").doc(membershipId));
+  if (
+    membership.get("isActive") !== true ||
+    membership.get("studentId") !== studentUid ||
+    membership.get("classId") !== classId ||
+    membership.get("assistantId") !== assistantId
+  ) {
+    throw new ApiError(403, "NOT_ENROLLED", "An active class membership is required.");
+  }
+
+  const course = await transaction.get(firestore.collection("classes").doc(classId));
+  if (!course.exists) {
+    throw new ApiError(404, "NOT_FOUND", "Session class not found.");
+  }
+  if (course.get("assistantId") !== assistantId) {
+    throw new Error("Session and class owners do not match.");
+  }
+  requireOpenSession(session, course);
+  await verifyActiveQr(transaction, sessionRef, token);
+
+  return { session, membership, location };
+}

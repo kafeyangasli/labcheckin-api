@@ -1,0 +1,16 @@
+**
+!Dockerfile
+!.dockerignore
+!package.json
+!package-lock.json
+!tsconfig.json
+!src/
+!src/**
+
+src/**/.env
+src/**/.env.*
+src/**/*.json
+src/**/*.key
+src/**/*.pem
+src/**/*.p12
+src/**/*.pfx

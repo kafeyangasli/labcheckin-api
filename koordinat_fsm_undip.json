@@ -1,0 +1,51 @@
+{
+  "datum": "WGS84",
+  "source": "Google Maps business listing Plus Codes, converted to grid cell centers; UNDIP UTBK 2026 for lab floor",
+  "caution": "Building-level map reference points only; NOT independently surveyed room coordinates and NOT adequate to distinguish nearby labs with GPS geofencing.",
+  "locations": [
+    {
+      "id": "lab-informatika-b",
+      "name": "Lab Informatika B",
+      "building": "Gedung E FSM UNDIP",
+      "floor": 2,
+      "latitude": -7.0482375,
+      "longitude": 110.440765625,
+      "plus_code": "6P4GXC2R+P82",
+      "point_type": "building_map_reference",
+      "room_center_verified": false
+    },
+    {
+      "id": "lab-informatika-c",
+      "name": "Lab Informatika C",
+      "building": "Gedung E FSM UNDIP",
+      "floor": 2,
+      "latitude": -7.0482375,
+      "longitude": 110.440765625,
+      "plus_code": "6P4GXC2R+P82",
+      "point_type": "building_map_reference",
+      "room_center_verified": false
+    },
+    {
+      "id": "lab-informatika-d",
+      "name": "Lab Informatika D",
+      "building": "Gedung E FSM UNDIP",
+      "floor": 2,
+      "latitude": -7.0482375,
+      "longitude": 110.440765625,
+      "plus_code": "6P4GXC2R+P82",
+      "point_type": "building_map_reference",
+      "room_center_verified": false
+    },
+    {
+      "id": "dekanat-fsm",
+      "name": "Dekanat FSM UNDIP",
+      "building": "Gedung Dekanat FSM UNDIP",
+      "floor": null,
+      "latitude": -7.0490375,
+      "longitude": 110.441484375,
+      "plus_code": "6P4GXC2R+9HQ",
+      "point_type": "building_map_reference",
+      "room_center_verified": false
+    }
+  ]
+}

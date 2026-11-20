@@ -1,10 +1,11 @@
 import express from "express";
 import type { Auth } from "firebase-admin/auth";
+import type { Firestore } from "firebase-admin/firestore";
 import { errorHandler, notFound } from "./middleware/errorHandler.ts";
 import { createRateLimiter } from "./middleware/rateLimiter.ts";
 import { createApiRouter } from "./routes/api.routes.ts";
 
-export function createApp(auth: Auth) {
+export function createApp(auth: Auth, firestore: Firestore) {
   const app = express();
   app.disable("x-powered-by");
 
@@ -16,7 +17,7 @@ export function createApp(auth: Auth) {
     "/api/v1",
     createRateLimiter(),
     express.json({ limit: "16kb", inflate: false }),
-    createApiRouter(auth),
+    createApiRouter(auth, firestore),
   );
   app.use(notFound);
   app.use(errorHandler);

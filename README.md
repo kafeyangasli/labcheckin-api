@@ -20,13 +20,26 @@ Standalone Express and TypeScript API for LabCheckIn. The foundation initializes
 | `FIREBASE_PROJECT_ID` | Required | Firebase project used to validate token audience and initialize Firestore. |
 | `GOOGLE_APPLICATION_CREDENTIALS` | ADC discovery | Optional absolute path to a server credential file. |
 
-## Stage 1 routes
+## Routes
 
 | Method and path | Authentication | Success |
 | --- | --- | --- |
 | `GET /health` | Public | `200` with `{"status":"ok"}`. Reports process liveness only. |
 | `GET /api/v1/auth/me` | `Authorization: Bearer <firebase-id-token>` | `200` with `{"ok":true,"data":{"uid":"<verified-uid>"}}`. |
+| `POST /api/v1/attendance/qr/issue` | Firebase Bearer token for the assistant who owns the session and class | Send `{"sessionId":"<session-id>"}` as JSON. A `200` response contains `sessionId`, `qrPayload`, and `expiresAt`. |
 
 Errors return `{"ok":false,"error":{"code":"<code>","message":"<message>"}}`. Authentication failures return `401 UNAUTHENTICATED`; unexpected Firebase Auth verification failures return `503 SERVICE_UNAVAILABLE`.
 
 Versioned routes accept JSON bodies up to 16 KiB and are limited to 120 requests per client IP per minute per process. Express uses the direct connection's IP. When a reverse proxy is introduced, its client IP handling needs explicit configuration. Use HTTPS at the reverse proxy in production.
+
+QR issuance requires an open session and an active session and class. Each successful request replaces the single active QR digest in Firestore. Its expiry is set to 15 minutes after the Firestore transaction's read of the active record. With concurrent requests, the last committed QR is active even if responses arrive in a different order. The `qrPayload` string contains the QR credential and should be kept out of logs.
+
+## Check-in validation status
+
+The internal validator checks the request shape, versioned QR payload, student eligibility, session and class state, current digest, and expiry. It is designed to run within the transaction that will create the participation. The location input check validates coordinate ranges and a finite, nonnegative reported accuracy. The distance utility calculates a great-circle distance in meters.
+
+The check-in route is blocked pending the approved Firestore geotag path and session link, canonical coordinates and radii, and the distance and accuracy policy. The accessible Sprint 3 data contract is a draft. The points in `koordinat_fsm_undip.json` are building-level references and the file supplies no attendance radii.
+
+## Deployment
+
+Use the [Ubuntu VPS deployment guide](docs/deployment.md) for Docker, Firebase credentials, Nginx, HTTPS, and CORS behavior.

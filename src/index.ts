@@ -4,8 +4,8 @@ import { initializeFirebase } from "./config/firebase.ts";
 
 try {
   const { host, port, projectId } = loadEnv();
-  const { auth } = initializeFirebase(projectId);
-  const server = createApp(auth).listen(port, host);
+  const { auth, firestore } = initializeFirebase(projectId);
+  const server = createApp(auth, firestore).listen(port, host);
 
   server.once("listening", () => {
     const address = host.includes(":") ? `[${host}]` : host;
