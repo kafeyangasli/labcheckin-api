@@ -2,7 +2,7 @@ import type { Request, Response } from "express";
 import type { Firestore } from "firebase-admin/firestore";
 import type { AuthLocals } from "../middleware/authenticate.ts";
 import { ApiError } from "../middleware/errorHandler.ts";
-import { validateQrForStudent } from "../services/attendance.service.ts";
+import { checkIn, validateQrForStudent } from "../services/attendance.service.ts";
 import { issueQr } from "../services/qr.service.ts";
 import { isFirestoreDocumentId } from "../utils/documentId.ts";
 
@@ -53,5 +53,16 @@ export function createValidateQrController(firestore: Firestore) {
       ok: true,
       data: { sessionId, qrVerified: true },
     });
+  };
+}
+
+export function createCheckInController(firestore: Firestore) {
+  return async (req: Request, res: Response<unknown, AuthLocals>) => {
+    if (req.is("application/json") === false) {
+      throw new ApiError(415, "UNSUPPORTED_MEDIA_TYPE", "Use Content-Type application/json.");
+    }
+
+    const data = await checkIn(firestore, res.locals.uid, req.body);
+    res.set("Cache-Control", "no-store").status(200).json({ ok: true, data });
   };
 }

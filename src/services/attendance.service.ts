@@ -1,4 +1,4 @@
-import { FieldValue, type DocumentSnapshot, type Firestore, type Transaction } from "firebase-admin/firestore";
+import { FieldValue, Timestamp, type DocumentSnapshot, type Firestore, type Transaction } from "firebase-admin/firestore";
 import { ApiError } from "../middleware/errorHandler.ts";
 import { isFirestoreDocumentId } from "../utils/documentId.ts";
 import { isCoordinates } from "../utils/geo.ts";
@@ -166,4 +166,41 @@ export async function writeAttendanceParticipation(
     checkedInAt: timestamp,
   });
   return { participationRef, checkedInAtField: "checkedInAt" } as const;
+}
+
+type CheckInLocationVerifier = (
+  transaction: Transaction,
+  session: DocumentSnapshot,
+  location: ReturnType<typeof readCheckInRequest>["location"],
+) => Promise<void>;
+
+export async function checkIn(
+  firestore: Firestore,
+  studentUid: string,
+  body: unknown,
+  verifyLocation?: CheckInLocationVerifier,
+) {
+  const { sessionId, participationRef, checkedInAtField } = await firestore.runTransaction(async (transaction) => {
+    const { session, membership, location } = await validateQrAndStudentEligibility(
+      firestore,
+      transaction,
+      studentUid,
+      body,
+    );
+    if (!verifyLocation) {
+      throw new ApiError(503, "SERVICE_UNAVAILABLE", "Check-in location verification is unavailable.");
+    }
+    await verifyLocation(transaction, session, location);
+
+    const participation = await writeAttendanceParticipation(transaction, studentUid, session, membership);
+    return { sessionId: session.id, ...participation };
+  });
+
+  const committed = await participationRef.get();
+  const checkedInAt: unknown = committed.get(checkedInAtField);
+  if (!(checkedInAt instanceof Timestamp)) {
+    throw new ApiError(503, "SERVICE_UNAVAILABLE", "The committed attendance time could not be confirmed.");
+  }
+
+  return { sessionId, status: "present" as const, checkedInAt: checkedInAt.toDate().toISOString() };
 }
