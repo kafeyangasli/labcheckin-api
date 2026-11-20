@@ -6,7 +6,7 @@ The current API serves health, Firebase identity, and QR issuance. Student check
 
 ## 1. Prepare the VPS and DNS
 
-1. Install Docker Engine with Buildx on Ubuntu. This guide assumes the standard rootful Docker daemon without user namespace remapping. [Docker installation guide](https://docs.docker.com/engine/install/ubuntu/)
+1. Install Docker Engine with the Buildx and Compose plugins on Ubuntu. This guide assumes the standard rootful Docker daemon without user namespace remapping. [Docker installation guide](https://docs.docker.com/engine/install/ubuntu/)
 2. Install and enable Nginx and the Docker service.
 
    ```bash
@@ -26,7 +26,7 @@ From the local API repository, transfer the build inputs to a fresh release dire
 
 ```bash
 ssh deploy@api.example.com "mkdir -p ~/labcheckin-release-1"
-scp -r Dockerfile .dockerignore package.json package-lock.json tsconfig.json src deploy@api.example.com:labcheckin-release-1/
+scp -r Dockerfile .dockerignore compose.yaml package.json package-lock.json tsconfig.json src deploy@api.example.com:labcheckin-release-1/
 ```
 
 Use an authorized service account for `labcheckin-58c73` with permission to look up Firebase Auth users and to read and write the Firestore data used by QR issuance. Transfer the key over SSH to a private directory outside the release directory. On the VPS, install it under a root-only directory. Change `/secure/upload/serviceAccountKey.json` to the path of the transferred key. UID and GID 1000 match the Docker image's `node` user.
@@ -50,6 +50,26 @@ GOOGLE_APPLICATION_CREDENTIALS=/run/secrets/firebase.json
 Keep the key outside the build context and mount it read-only at runtime. Remove the extra uploaded copy once the installed key has been verified. [Docker bind mounts](https://docs.docker.com/engine/storage/bind-mounts/)
 
 ## 3. Build and start the container
+
+### Docker Compose
+
+The Compose service keeps the API on `127.0.0.1:3000` for host Nginx and uses the credential and environment files from step 2. If you previously started the API with `docker run`, stop that container before starting Compose so port 3000 is available. Run from the release directory. [Docker host networking](https://docs.docker.com/engine/network/drivers/host/) · [Compose secrets](https://docs.docker.com/compose/how-tos/use-secrets/)
+
+```bash
+cd ~/labcheckin-release-1
+sudo docker compose config --quiet
+sudo env LABCHECKIN_IMAGE_TAG=release-1 docker compose up --build --wait --wait-timeout 120
+sudo docker compose logs --tail 100 api
+curl -fsS http://127.0.0.1:3000/health
+```
+
+For an update, upload the new release to a fresh directory and repeat the command with a new image tag. Retain the previous image for rollback. To roll back to `release-1`, run the following from the directory containing that release's Compose file. [Compose startup and wait options](https://docs.docker.com/reference/cli/docker/compose/up/)
+
+```bash
+sudo env LABCHECKIN_IMAGE_TAG=release-1 docker compose up --no-build --pull never --wait --wait-timeout 120
+```
+
+### Docker CLI
 
 On the VPS, use a distinct image tag for each release.
 
@@ -113,7 +133,7 @@ curl -fsS https://api.example.com/health
 
 Express uses the direct connection's IP. With this proxy, clients share the API's limit of 120 requests per minute across `/api/v1`. The shown configuration clears forwarded client IP headers. If client-specific limiting is needed, configure trusted proxy handling in the app and have Nginx set the forwarded IP from a trusted source. [Express behind proxies](https://expressjs.com/en/guide/behind-proxies/)
 
-## 5. Logs, updates, and rollback
+## 5. Logs, updates, and rollback for Docker CLI containers
 
 ```bash
 sudo docker ps -a --filter name=labcheckin-api

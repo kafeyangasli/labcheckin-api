@@ -1,0 +1,38 @@
+name: labcheckin-api
+
+services:
+  api:
+    build: .
+    image: "labcheckin-api:${LABCHECKIN_IMAGE_TAG:-local}"
+    network_mode: host
+    init: true
+    restart: unless-stopped
+    env_file:
+      - /etc/labcheckin/api.env
+    environment:
+      NODE_ENV: production
+      HOST: "127.0.0.1"
+      PORT: "3000"
+      GOOGLE_APPLICATION_CREDENTIALS: /run/secrets/firebase.json
+    secrets:
+      - source: firebase_credentials
+        target: firebase.json
+    logging:
+      driver: local
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - >-
+          fetch("http://127.0.0.1:3000/health")
+            .then(response => process.exit(response.ok ? 0 : 1))
+            .catch(() => process.exit(1))
+      interval: 30s
+      timeout: 5s
+      start_period: 10s
+      retries: 3
+
+secrets:
+  firebase_credentials:
+    file: /etc/labcheckin/firebase.json
