@@ -37,23 +37,21 @@ function readCheckInRequest(body: unknown) {
   return { sessionId: body.sessionId, qrPayload: body.qrPayload, location: { latitude, longitude, accuracyMeters } };
 }
 
-// Use the same write transaction for these reads and any subsequent participation creation.
-// The caller must supply a Firebase-verified UID and still enforce the approved location policy.
-export async function validateQrAndStudentEligibility(
+async function verifyStudentQr(
   firestore: Firestore,
   transaction: Transaction,
   studentUid: string,
-  body: unknown,
+  sessionId: string,
+  qrPayload: unknown,
 ) {
-  const { sessionId, qrPayload, location } = readCheckInRequest(body);
   const token = readQrToken(qrPayload, sessionId);
 
   if (!isFirestoreDocumentId(studentUid)) {
-    throw new ApiError(403, "FORBIDDEN", "A student profile is required to check in.");
+    throw new ApiError(403, "FORBIDDEN", "A student profile is required for QR validation.");
   }
   const profile = await transaction.get(firestore.collection("users").doc(studentUid));
-  if (profile.get("role") !== "student" || profile.get("requestedRole") !== "student") {
-    throw new ApiError(403, "FORBIDDEN", "A student profile is required to check in.");
+  if (!profile.exists || profile.get("role") !== "student" || profile.get("requestedRole") !== "student") {
+    throw new ApiError(403, "FORBIDDEN", "A student profile is required for QR validation.");
   }
 
   const sessionRef = firestore.collection("sessions").doc(sessionId);
@@ -73,6 +71,7 @@ export async function validateQrAndStudentEligibility(
   }
   const membership = await transaction.get(firestore.collection("memberships").doc(membershipId));
   if (
+    !membership.exists ||
     membership.get("isActive") !== true ||
     membership.get("studentId") !== studentUid ||
     membership.get("classId") !== classId ||
@@ -91,5 +90,30 @@ export async function validateQrAndStudentEligibility(
   requireOpenSession(session, course);
   await verifyActiveQr(transaction, sessionRef, token);
 
+  return { session, membership };
+}
+
+export async function validateQrForStudent(
+  firestore: Firestore,
+  studentUid: string,
+  sessionId: string,
+  qrPayload: string,
+) {
+  await firestore.runTransaction(
+    (transaction) => verifyStudentQr(firestore, transaction, studentUid, sessionId, qrPayload),
+    { readOnly: true },
+  );
+}
+
+// Use the same write transaction for these reads and any subsequent participation creation.
+// The caller must supply a Firebase-verified UID and still enforce the approved location policy.
+export async function validateQrAndStudentEligibility(
+  firestore: Firestore,
+  transaction: Transaction,
+  studentUid: string,
+  body: unknown,
+) {
+  const { sessionId, qrPayload, location } = readCheckInRequest(body);
+  const { session, membership } = await verifyStudentQr(firestore, transaction, studentUid, sessionId, qrPayload);
   return { session, membership, location };
 }

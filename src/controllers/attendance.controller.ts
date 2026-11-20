@@ -2,7 +2,8 @@ import type { Request, Response } from "express";
 import type { Firestore } from "firebase-admin/firestore";
 import type { AuthLocals } from "../middleware/authenticate.ts";
 import { ApiError } from "../middleware/errorHandler.ts";
-import { issueQr, validateQr } from "../services/qr.service.ts";
+import { validateQrForStudent } from "../services/attendance.service.ts";
+import { issueQr } from "../services/qr.service.ts";
 import { isFirestoreDocumentId } from "../utils/documentId.ts";
 
 export function createIssueQrController(firestore: Firestore) {
@@ -47,7 +48,7 @@ export function createValidateQrController(firestore: Firestore) {
     }
 
     const { sessionId, qrPayload } = body;
-    await validateQr(firestore, sessionId, qrPayload);
+    await validateQrForStudent(firestore, res.locals.uid, sessionId, qrPayload);
     res.set("Cache-Control", "no-store").status(200).json({
       ok: true,
       data: { sessionId, qrVerified: true },

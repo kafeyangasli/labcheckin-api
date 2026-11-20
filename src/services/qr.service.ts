@@ -83,15 +83,6 @@ export async function verifyActiveQr(
   }
 }
 
-export async function validateQr(firestore: Firestore, sessionId: string, qrPayload: string) {
-  const token = readQrToken(qrPayload, sessionId);
-  const sessionRef = firestore.collection("sessions").doc(sessionId);
-  await firestore.runTransaction(
-    (transaction) => verifyActiveQr(transaction, sessionRef, token),
-    { readOnly: true },
-  );
-}
-
 export async function issueQr(firestore: Firestore, assistantUid: string, sessionId: string) {
   if (!isFirestoreDocumentId(assistantUid)) {
     throw new ApiError(403, "FORBIDDEN", "An assistant profile is required to issue a QR code.");
