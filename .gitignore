@@ -1,0 +1,17 @@
+/node_modules/
+/dist/
+/coverage/
+*.tsbuildinfo
+*.log
+
+.env
+.env.*
+!.env.example
+/credentials/
+/secrets/
+*service-account*.json
+*serviceAccount*.json
+*firebase-adminsdk*.json
+application_default_credentials.json
+*.pem
+*.key

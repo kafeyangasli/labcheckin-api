@@ -1,0 +1,25 @@
+import express from "express";
+import type { Auth } from "firebase-admin/auth";
+import { errorHandler, notFound } from "./middleware/errorHandler.ts";
+import { createRateLimiter } from "./middleware/rateLimiter.ts";
+import { createApiRouter } from "./routes/api.routes.ts";
+
+export function createApp(auth: Auth) {
+  const app = express();
+  app.disable("x-powered-by");
+
+  app.get("/health", (_req, res) => {
+    res.set("Cache-Control", "no-store").json({ status: "ok" });
+  });
+
+  app.use(
+    "/api/v1",
+    createRateLimiter(),
+    express.json({ limit: "16kb", inflate: false }),
+    createApiRouter(auth),
+  );
+  app.use(notFound);
+  app.use(errorHandler);
+
+  return app;
+}

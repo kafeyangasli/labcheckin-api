@@ -1,0 +1,32 @@
+# LabCheckIn API
+
+Standalone Express and TypeScript API for LabCheckIn. The foundation initializes Firebase Authentication and Cloud Firestore through the Firebase Admin SDK and exposes a process health check and a protected identity endpoint.
+
+## Local setup
+
+1. Use Node.js 24 LTS (24.12 or newer) or Node.js 26 LTS with npm.
+2. Run `npm install` from the repository root to install dependencies and generate `package-lock.json`.
+3. Copy `.env.example` to `.env`. The example uses the shared LabCheckIn Firebase project, `labcheckin-58c73`.
+4. Configure Application Default Credentials (ADC) with an identity authorized for that project. To use a team-provided service-account JSON file, keep it outside the repository and set `GOOGLE_APPLICATION_CREDENTIALS` to its absolute path in `.env` or in the shell. The protected identity endpoint uses the Firebase Auth user lookup permission (`firebaseauth.users.get`) for revocation and account status checks.
+5. Run `npm run dev` and use `http://127.0.0.1:3000`.
+
+`npm run dev` runs the TypeScript entry point in Node.js watch mode. To run compiled JavaScript, use `npm run build` followed by `npm start`. Shell variables override values from `.env`.
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `NODE_ENV` | `development` | Use `production` on the server. It requires a loopback bind and rejects Firebase emulator settings. |
+| `HOST` | `127.0.0.1` | Bind address. Set it explicitly to a LAN IP for local device development if needed. |
+| `PORT` | `3000` | TCP port from 1 to 65535. |
+| `FIREBASE_PROJECT_ID` | Required | Firebase project used to validate token audience and initialize Firestore. |
+| `GOOGLE_APPLICATION_CREDENTIALS` | ADC discovery | Optional absolute path to a server credential file. |
+
+## Stage 1 routes
+
+| Method and path | Authentication | Success |
+| --- | --- | --- |
+| `GET /health` | Public | `200` with `{"status":"ok"}`. Reports process liveness only. |
+| `GET /api/v1/auth/me` | `Authorization: Bearer <firebase-id-token>` | `200` with `{"ok":true,"data":{"uid":"<verified-uid>"}}`. |
+
+Errors return `{"ok":false,"error":{"code":"<code>","message":"<message>"}}`. Authentication failures return `401 UNAUTHENTICATED`; unexpected Firebase Auth verification failures return `503 SERVICE_UNAVAILABLE`.
+
+Versioned routes accept JSON bodies up to 16 KiB and are limited to 120 requests per client IP per minute per process. Express uses the direct connection's IP. When a reverse proxy is introduced, its client IP handling needs explicit configuration. Use HTTPS at the reverse proxy in production.

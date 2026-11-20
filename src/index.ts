@@ -1,0 +1,22 @@
+import { createApp } from "./app.ts";
+import { EnvironmentError, loadEnv } from "./config/env.ts";
+import { initializeFirebase } from "./config/firebase.ts";
+
+try {
+  const { host, port, projectId } = loadEnv();
+  const { auth } = initializeFirebase(projectId);
+  const server = createApp(auth).listen(port, host);
+
+  server.once("listening", () => {
+    const address = host.includes(":") ? `[${host}]` : host;
+    console.log(`LabCheckIn API listening on http://${address}:${port}`);
+  });
+  server.once("error", () => {
+    console.error("Unable to listen on the configured HOST and PORT.");
+    process.exitCode = 1;
+  });
+} catch (error) {
+  const message = error instanceof EnvironmentError ? error.message : "Unable to initialize the API.";
+  console.error(message);
+  process.exitCode = 1;
+}
