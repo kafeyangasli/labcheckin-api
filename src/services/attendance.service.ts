@@ -1,4 +1,4 @@
-import type { Firestore, Transaction } from "firebase-admin/firestore";
+import { FieldValue, type DocumentSnapshot, type Firestore, type Transaction } from "firebase-admin/firestore";
 import { ApiError } from "../middleware/errorHandler.ts";
 import { isFirestoreDocumentId } from "../utils/documentId.ts";
 import { isCoordinates } from "../utils/geo.ts";
@@ -116,4 +116,54 @@ export async function validateQrAndStudentEligibility(
   const { sessionId, qrPayload, location } = readCheckInRequest(body);
   const { session, membership } = await verifyStudentQr(firestore, transaction, studentUid, sessionId, qrPayload);
   return { session, membership, location };
+}
+
+// Use the verified UID and snapshots from the same write transaction after all check-in reads.
+export async function writeAttendanceParticipation(
+  transaction: Transaction,
+  studentUid: string,
+  session: DocumentSnapshot,
+  membership: DocumentSnapshot,
+) {
+  const participationRef = session.ref.collection("participations").doc(studentUid);
+  const participation = await transaction.get(participationRef);
+  const timestamp = FieldValue.serverTimestamp();
+
+  if (participation.exists) {
+    const kind: unknown = participation.get("kind");
+    const rejectedLeave = kind === "leave" && participation.get("status") === "rejected";
+    if (kind === "attendance" || (rejectedLeave && participation.get("attendanceCheckedInAt") != null)) {
+      throw new ApiError(409, "ALREADY_CHECKED_IN", "Attendance has already been recorded for this session.");
+    }
+    if (!rejectedLeave) {
+      throw new ApiError(409, "PARTICIPATION_CONFLICT", "An existing participation blocks attendance for this session.");
+    }
+
+    transaction.update(participationRef, {
+      attendanceCreatedAt: timestamp,
+      attendanceUpdatedAt: timestamp,
+      attendanceCheckedInAt: timestamp,
+    });
+    return { participationRef, checkedInAtField: "attendanceCheckedInAt" } as const;
+  }
+
+  const studentName: unknown = membership.get("studentName");
+  const studentNumber: unknown = membership.get("studentNumber");
+  if (typeof studentName !== "string" || (typeof studentNumber !== "string" && studentNumber !== null)) {
+    throw new Error("Membership has invalid student details.");
+  }
+
+  transaction.create(participationRef, {
+    sessionId: session.id,
+    classId: session.get("classId"),
+    assistantId: session.get("assistantId"),
+    studentId: studentUid,
+    studentName,
+    studentNumber,
+    kind: "attendance",
+    createdAt: timestamp,
+    updatedAt: timestamp,
+    checkedInAt: timestamp,
+  });
+  return { participationRef, checkedInAtField: "checkedInAt" } as const;
 }
