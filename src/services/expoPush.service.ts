@@ -43,6 +43,39 @@ const malformedResponse: PushFailure = {
   retryable: true,
 };
 
+function pushContent(job: NotificationJob): Pick<ExpoPushMessage, "title" | "body" | "data" | "priority"> {
+  const timestamp = job.createdAt.toMillis();
+  if (job.type === "session_opened" || job.type === "schedule_changed") {
+    const opened = job.type === "session_opened";
+    return {
+      title: opened ? "Sesi Praktikum Dibuka" : "Perubahan Jadwal Praktikum",
+      body: job.type === "session_opened"
+        ? `Sesi "${job.sessionTitle}" di ruang ${job.sessionRoom} telah dibuka. Silakan lakukan presensi.`
+        : `Jadwal sesi "${job.sessionTitle}" telah diperbarui.`,
+      priority: "high",
+      data: {
+        eventType: opened ? "SESSION_OPENED" : "SCHEDULE_CHANGED",
+        sessionId: job.sessionId,
+        classId: job.classId,
+        timestamp,
+      },
+    };
+  }
+
+  const approved = job.type === "leave_approved";
+  return {
+    title: approved ? "Leave Request Approved" : "Leave Request Rejected",
+    body: approved ? "Your leave request has been approved." : "Your leave request has been rejected.",
+    data: {
+      type: job.type,
+      eventType: approved ? "LEAVE_APPROVED" : "LEAVE_REJECTED",
+      leaveId: job.leaveId,
+      sessionId: job.sessionId,
+      timestamp,
+    },
+  };
+}
+
 export function createExpoPushService(accessToken?: string) {
   async function withDeadline<T>(request: (expo: Expo) => Promise<T>): Promise<T> {
     // Each operation owns its dispatcher so an expired request cannot continue under a lost lease.
@@ -60,20 +93,12 @@ export function createExpoPushService(accessToken?: string) {
 
   return {
     async send(job: NotificationJob, targets: PushTarget[]) {
-      const approved = job.type === "leave_approved";
+      const content = pushContent(job);
       const messages: ExpoPushMessage[] = targets.map(({ expoPushToken }) => ({
         to: expoPushToken,
-        title: approved ? "Leave Request Approved" : "Leave Request Rejected",
-        body: approved ? "Your leave request has been approved." : "Your leave request has been rejected.",
         sound: "default",
         channelId: "default",
-        data: {
-          type: job.type,
-          eventType: approved ? "LEAVE_APPROVED" : "LEAVE_REJECTED",
-          leaveId: job.leaveId,
-          sessionId: job.sessionId,
-          timestamp: job.createdAt.toMillis(),
-        },
+        ...content,
       }));
 
       return withDeadline(async (expo) => {

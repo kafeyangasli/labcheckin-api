@@ -4,6 +4,11 @@ export const NOTIFICATION_JOBS = "notificationJobs";
 
 export type LeaveNotificationType = "leave_approved" | "leave_rejected";
 
+export type SessionNotificationEvent = {
+  classId: string;
+  sessionTitle: string;
+} & ({ type: "session_opened"; sessionRoom: string } | { type: "schedule_changed" });
+
 export type Delivery = {
   deviceId: string;
   registrationId: string | null;
@@ -16,10 +21,8 @@ export type Delivery = {
   lastError: string | null;
 };
 
-export type NotificationJob = {
-  type: LeaveNotificationType;
+export type NotificationJob = ({ type: LeaveNotificationType; leaveId: string } | SessionNotificationEvent) & {
   recipientUid: string;
-  leaveId: string;
   sessionId: string;
   status:
     | "queued" | "sending" | "retry_scheduled" | "awaiting_receipts" | "provider_accepted"

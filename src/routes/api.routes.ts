@@ -6,6 +6,7 @@ import {
   createIssueQrController,
   createValidateQrController,
 } from "../controllers/attendance.controller.ts";
+import { createOpenSessionController, createUpdateScheduleController } from "../controllers/session.controller.ts";
 import { authenticate, type AuthLocals } from "../middleware/authenticate.ts";
 
 export function createApiRouter(auth: Auth, firestore: Firestore) {
@@ -18,6 +19,8 @@ export function createApiRouter(auth: Auth, firestore: Firestore) {
   router.post("/attendance/qr/issue", requireAuth, createIssueQrController(firestore));
   router.post("/attendance/qr/validate", requireAuth, createValidateQrController(firestore));
   router.post("/attendance/check-in", requireAuth, createCheckInController(firestore));
+  router.post("/sessions/:sessionId/open", requireAuth, createOpenSessionController(firestore));
+  router.patch("/sessions/:sessionId/schedule", requireAuth, createUpdateScheduleController(firestore));
 
   return router;
 }

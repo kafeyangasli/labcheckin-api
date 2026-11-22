@@ -1,6 +1,6 @@
 # Dokumentasi API LabCheckIn
 
-LabCheckIn menggunakan **REST API** mandiri berbasis HTTP dengan format **JSON**. Gunakan HTTPS di produksi. Rute presensi memakai awalan `/api/v1`. Registrasi perangkat dan peninjauan izin memakai awalan `/api`. [Kontrak izin dan notifikasi push](push-notifications.md)
+LabCheckIn menggunakan **REST API** mandiri berbasis HTTP dengan format **JSON**. Gunakan HTTPS di produksi. Rute presensi dan perubahan sesi memakai awalan `/api/v1`. Registrasi perangkat dan peninjauan izin memakai awalan `/api`. [Kontrak izin dan notifikasi push](push-notifications.md) · [Kontrak buka sesi dan ubah jadwal](push-notifications.md#session-alert-endpoints)
 
 | Lingkungan | Base URL |
 | --- | --- |

@@ -1,4 +1,4 @@
-# Leave decisions and Expo push notifications
+# Leave decisions, session alerts, and Expo push notifications
 
 Use the same API origin as attendance, with HTTPS in production. The four routes below use the `/api` prefix. Send `Authorization: Bearer <Firebase ID token>` on every request and `Content-Type: application/json` when sending a body. The API verifies expiry and revocation and uses the verified UID for all authorization. [Firebase ID tokens](https://firebase.google.com/docs/auth/admin/verify-id-tokens) · [Session revocation](https://firebase.google.com/docs/auth/admin/manage-sessions)
 
@@ -100,4 +100,76 @@ match /notificationJobs/{jobId} {
 }
 ```
 
-The mobile session-opened and schedule-changed dispatchers also query device tokens today. Those events need their own trusted dispatch path before they can use the backend registry. The leave migration should ship with the review-rule change so older clients cannot bypass the API and skip job creation.
+Ship the leave migration with the review-rule change so older clients cannot bypass the API and skip job creation.
+
+## Session alert endpoints
+
+Send `Authorization: Bearer <Firebase ID token>` and `Content-Type: application/json` to both routes. URL-encode the Firestore session document ID with `encodeURIComponent(sessionId)`. Both routes use the `/api/v1` JSON limit of 16 KiB and the shared 120 requests per IP per minute limit per process. The existing Firebase Admin middleware checks expiry and revocation and supplies the UID. [Firebase Admin setup](https://firebase.google.com/docs/admin/setup) · [Firebase ID token verification](https://firebase.google.com/docs/auth/admin/verify-id-tokens)
+
+| Method and path | JSON body |
+| --- | --- |
+| `POST /api/v1/sessions/:sessionId/open` | `{}` |
+| `PATCH /api/v1/sessions/:sessionId/schedule` | Object with at least one of `title`, `room`, `timeZone`, `startsAt`, `endsAt`. Every supplied value is a string. |
+
+Titles and rooms allow 1–200 characters after trimming. Time-zone labels allow 1–100 characters after trimming and are stored as supplied after trimming. Serialize `startsAt` and `endsAt` with `Date.toISOString()` in UTC with millisecond precision, for example `2026-12-01T02:00:00.000Z`. The time-zone label is session metadata. Firestore stores the schedule instants as `Timestamp` fields and the API applies no offset based on the label.
+
+Both routes require the caller's `users/{uid}.role` to be `assistant`, matching `assistantId` on `sessions/{sessionId}` and `classes/{classId}`, with both documents active. Opening requires `not_open` status and a Firestore read time at or after `startsAt`. It writes `status: open`, `openedAt`, and `updatedAt`. Editing requires `not_open` status. The effective end must follow the effective start, and a supplied start on a changed schedule cannot be in the past. An effective edit checks for overlapping nonarchived sessions with the same room across all classes. Sessions that touch at a boundary can share a room.
+
+Both endpoints return `200` with the same shape. This example shows a successful opening. An edit returns `status: "not_open"`, and an effective no-op returns `changed: false` and `queuedJobs: 0` without a Firestore write. A real edit or opening with no eligible students still returns `changed: true` and `queuedJobs: 0`.
+
+```json
+{
+  "ok": true,
+  "data": {
+    "sessionId": "session-id",
+    "classId": "class-id",
+    "status": "open",
+    "changed": true,
+    "title": "Praktikum Fisika",
+    "room": "Lab A",
+    "timeZone": "Asia/Jakarta",
+    "startsAt": "2026-12-01T02:00:00.000Z",
+    "endsAt": "2026-12-01T04:00:00.000Z",
+    "notification": { "queuedJobs": 2 }
+  }
+}
+```
+
+`queuedJobs` counts committed jobs for eligible students. The existing Firestore listener supplies the canonical `openedAt` and `updatedAt` values. Errors use the standard API envelope.
+
+```json
+{"ok":false,"error":{"code":"NOT_STARTED","message":"The session cannot be opened before its scheduled start."}}
+```
+
+| HTTP | Codes and conditions |
+| --- | --- |
+| `400` | `VALIDATION_ERROR` for invalid ID, body, or schedule. `INVALID_JSON` or `INVALID_REQUEST` for malformed JSON or requests. |
+| `401` | `UNAUTHENTICATED` for a missing or rejected Firebase token. |
+| `403` | `FORBIDDEN` for an ineligible role or mismatched ownership. |
+| `404` | `NOT_FOUND` for a missing session or class. |
+| `409` | `SESSION_ARCHIVED`, `CLASS_ARCHIVED`, `NOT_STARTED`, or `CONFLICT` for an ineligible session status or overlapping room booking. |
+| `413` | `PAYLOAD_TOO_LARGE` for JSON over 16 KiB. |
+| `415` | `UNSUPPORTED_MEDIA_TYPE` or `UNSUPPORTED_ENCODING`. |
+| `429` | `RATE_LIMITED`. Honor `Retry-After`. |
+| `500`, `503` | `INTERNAL_ERROR` for unexpected server or Firestore failures. `SERVICE_UNAVAILABLE` when Firebase Auth verification is unavailable. |
+
+### Session jobs and payloads
+
+The transaction reads the canonical `memberships/{classId}_{studentId}` records for the class. It requires active memberships with matching assistant IDs and `users/{studentId}` profiles with both `role` and `requestedRole` set to `student`. Session `participations` record attendance or leave. Active enrollment determines session alert eligibility. The transaction commits the session write and one `notificationJobs` document per eligible student together. Each job ID hashes the event, session path, source document version, and student UID. A later genuine edit gets a new version, and a repeated opening or unchanged effective patch creates no jobs. Transaction limits apply to the entire roster and fan-out. The session change and jobs all fail together if the transaction cannot commit. [Firestore transactions](https://firebase.google.com/docs/firestore/manage-data/transactions) · [Firestore transaction isolation](https://firebase.google.com/docs/firestore/transaction-data-contention)
+
+The active roster is captured at commit time, consistent with storing a fixed recipient UID on each leave job. Enrollment or profile changes after commit apply to future events. The worker resolves device registrations for that UID when it starts sending and uses the existing registration checks, retries, ticket and receipt processing. A student without a usable registration can finish as `no_devices`. An Expo ticket or provider receipt represents acceptance at that stage. Device delivery can still fail. [Expo push tickets and receipts](https://docs.expo.dev/push-notifications/sending-notifications/) · [Expo Node server SDK](https://github.com/expo/expo-server-sdk-node)
+
+| Job type | `data.eventType` | Title | Body |
+| --- | --- | --- | --- |
+| `session_opened` | `SESSION_OPENED` | Sesi Praktikum Dibuka | `Sesi "<title>" di ruang <room> telah dibuka. Silakan lakukan presensi.` |
+| `schedule_changed` | `SCHEDULE_CHANGED` | Perubahan Jadwal Praktikum | `Jadwal sesi "<title>" telah diperbarui.` |
+
+Both payloads carry `data.sessionId`, `data.classId`, and `data.timestamp`, the numeric job creation time in Unix milliseconds. Jobs capture the session title for both events and the room for openings. The push uses the `default` Android channel, default sound, and high priority. The tap handler routes students to `/(student)/sessions/${sessionId}` using `eventType` and `sessionId`.
+
+### Mobile cutover and rules
+
+1. In `src/features/practicum/practicumService.ts`, replace `openSession`'s Firestore update transaction with the open POST and replace `updateSession`'s direct schedule write and edit-time conflict query with the schedule PATCH. Serialize only supported fields and serialize dates with `toISOString()`. The existing session edit form can retain its local hour and date checks. `createSession` still uses its own room check. Keep session subscriptions for state and server timestamps.
+2. In `src/lib/labCheckInApi.ts`, allow `PATCH` and read the API error envelope for these calls so the UI can distinguish `NOT_STARTED`, `CLASS_ARCHIVED`, `SESSION_ARCHIVED`, and `CONFLICT`. Use the existing `EXPO_PUBLIC_LABCHECKIN_API_URL`, current user's `getIdToken()`, and one retry on `401` with `getIdToken(true)` if the same user is still signed in. On a timeout or other ambiguous response, reconcile with the session listener before retrying. An intervening edit can make an old patch a new change. Use the existing token registration and tap handler. For Expo Web on another origin, include `POST`, `PATCH`, and the two request headers in the matching CORS preflight policy. [Firebase ID token verification](https://firebase.google.com/docs/auth/admin/verify-id-tokens)
+3. Coordinate the client cutover with Firestore Rules. In `firestore.rules` under `match /sessions/{sessionId}`, remove the `not_open → open` and schedule metadata edit branches from `validSessionUpdate()`. Keep `allow update: if isSessionOwner() && validSessionUpdate()` with only the existing `open → closed` and `not_open → archived` branches, including their field allowlists and server-time checks. Keep the `not_open` creation rule, session reads, and participation rules. Check overlapping `allow` rules and keep device tokens and jobs server-only. The Admin SDK applies the API authorization independently of client Rules. [Firestore Rules structure](https://firebase.google.com/docs/firestore/security/rules-structure)
+
+Room validation for edits runs inside the API transaction. The existing mobile create flow checks availability separately from its write. Concurrent creates therefore retain the existing room-booking race.
