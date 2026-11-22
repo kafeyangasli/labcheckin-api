@@ -34,5 +34,10 @@ export function loadEnv() {
     throw new EnvironmentError("Clear Firebase emulator settings in production.");
   }
 
-  return { host, port, projectId };
+  const expoAccessToken = process.env.EXPO_ACCESS_TOKEN?.trim() || undefined;
+  if (expoAccessToken && !/^[!-~]+$/.test(expoAccessToken)) {
+    throw new EnvironmentError("EXPO_ACCESS_TOKEN must be a single printable token.");
+  }
+
+  return { host, port, projectId, expoAccessToken };
 }

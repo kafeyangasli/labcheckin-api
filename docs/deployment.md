@@ -2,7 +2,7 @@
 
 This guide uses Docker Engine and Nginx on the same Ubuntu VPS. The container shares the host network and the API binds to `127.0.0.1:3000`. Nginx handles public HTTPS on port 443. Run the commands manually and replace `api.example.com` and `deploy` with your DNS name and SSH user.
 
-The current API serves health, Firebase identity, and QR issuance. Student check-in is pending the approved location contract.
+The API serves health, Firebase identity, QR issuance, device registration, and leave decisions. The Express process polls Firestore for Expo notification jobs. Student check-in is pending the approved location contract. [Notification hosting and configuration](push-notifications.md#hosting)
 
 ## 1. Prepare the VPS and DNS
 
@@ -29,7 +29,7 @@ ssh deploy@api.example.com "mkdir -p ~/labcheckin-release-1"
 scp -r Dockerfile .dockerignore compose.yaml package.json package-lock.json tsconfig.json src deploy@api.example.com:labcheckin-release-1/
 ```
 
-Use an authorized service account for `labcheckin-58c73` with permission to look up Firebase Auth users and to read and write the Firestore data used by QR issuance. Transfer the key over SSH to a private directory outside the release directory. On the VPS, install it under a root-only directory. Change `/secure/upload/serviceAccountKey.json` to the path of the transferred key. UID and GID 1000 match the Docker image's `node` user.
+Use an authorized service account for `labcheckin-58c73` with permission to look up Firebase Auth users and to read and write the Firestore data used by the API and notification worker. Transfer the key over SSH to a private directory outside the release directory. On the VPS, install it under a root-only directory. Change `/secure/upload/serviceAccountKey.json` to the path of the transferred key. UID and GID 1000 match the Docker image's `node` user.
 
 ```bash
 sudo install -d -o root -g root -m 0700 /etc/labcheckin

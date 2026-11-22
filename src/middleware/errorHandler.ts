@@ -17,6 +17,9 @@ export const notFound: RequestHandler = (_req, _res, next) => {
 
 function mapError(error: unknown): ApiError {
   if (error instanceof ApiError) return error;
+  if (error instanceof URIError && "status" in error && error.status === 400) {
+    return new ApiError(400, "INVALID_REQUEST", "The request path is malformed.");
+  }
 
   const type = error && typeof error === "object" && "type" in error ? error.type : undefined;
   switch (type) {

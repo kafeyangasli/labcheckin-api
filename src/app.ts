@@ -4,6 +4,7 @@ import type { Firestore } from "firebase-admin/firestore";
 import { errorHandler, notFound } from "./middleware/errorHandler.ts";
 import { createRateLimiter } from "./middleware/rateLimiter.ts";
 import { createApiRouter } from "./routes/api.routes.ts";
+import { createNotificationRouter } from "./routes/notification.routes.ts";
 
 export function createApp(auth: Auth, firestore: Firestore) {
   const app = express();
@@ -19,6 +20,7 @@ export function createApp(auth: Auth, firestore: Firestore) {
     express.json({ limit: "16kb", inflate: false }),
     createApiRouter(auth, firestore),
   );
+  app.use("/api", createNotificationRouter(auth, firestore));
   app.use(notFound);
   app.use(errorHandler);
 

@@ -1,6 +1,6 @@
 # Dokumentasi API LabCheckIn
 
-LabCheckIn menggunakan **REST API** mandiri berbasis HTTP dengan format **JSON**. Gunakan HTTPS di produksi. Rute aplikasi memakai awalan `/api/v1`.
+LabCheckIn menggunakan **REST API** mandiri berbasis HTTP dengan format **JSON**. Gunakan HTTPS di produksi. Rute presensi memakai awalan `/api/v1`. Registrasi perangkat dan peninjauan izin memakai awalan `/api`. [Kontrak izin dan notifikasi push](push-notifications.md)
 
 | Lingkungan | Base URL |
 | --- | --- |
@@ -181,4 +181,4 @@ Check-in memakai satu dokumen di `sessions/{sessionId}/participations/{studentId
 
 Pada `PPK_Mobile_7/firestore.rules`, aturan `allow create` melalui `validParticipation` masih mengizinkan mahasiswa membuat dokumen `kind: "attendance"` secara langsung. Aturan `allow update` pada versi repositori saat ini hanya mengizinkan peninjauan izin oleh asisten. Izin klien untuk menambah stempel presensi pada izin yang ditolak sudah dihapus dari versi tersebut. Status aturan yang diterapkan di Firebase perlu dikonfirmasi sebelum rilis.
 
-Saat migrasi, arahkan penulisan presensi Expo ke API dan batasi pembuatan presensi langsung di Firestore. Jika aturan lama masih diterapkan, batasi juga pembaruan stempel presensi izin ditolak oleh klien. Pertahankan pembuatan dan peninjauan izin serta akses baca untuk status mahasiswa, riwayat, dan rekap asisten. Koordinasikan perubahan dengan pengembang mobile dan PM.
+Saat migrasi, arahkan penulisan presensi Expo ke API dan batasi pembuatan presensi langsung di Firestore. Jika aturan lama masih diterapkan, batasi juga pembaruan stempel presensi izin ditolak oleh klien. Pertahankan pembuatan izin serta akses baca untuk status mahasiswa, riwayat, dan rekap asisten. Arahkan peninjauan izin ke endpoint API sesuai kontrak migrasi. [Kontrak izin dan notifikasi push](push-notifications.md)
