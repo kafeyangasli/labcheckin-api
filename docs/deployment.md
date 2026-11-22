@@ -32,12 +32,12 @@ scp -r Dockerfile .dockerignore compose.yaml package.json package-lock.json tsco
 Use an authorized service account for `labcheckin-58c73` with permission to look up Firebase Auth users and to read and write the Firestore data used by the API and notification worker. Transfer the key over SSH to a private directory outside the release directory. On the VPS, install it under a root-only directory. Change `/secure/upload/serviceAccountKey.json` to the path of the transferred key. UID and GID 1000 match the Docker image's `node` user.
 
 ```bash
-sudo install -d -o root -g root -m 0700 /etc/labcheckin
-sudo install -o 1000 -g 1000 -m 0400 /secure/upload/serviceAccountKey.json /etc/labcheckin/firebase.json
-sudoedit /etc/labcheckin/api.env
+sudo install -d -o root -g root -m 0700 /opt/labcheckin-api
+sudo install -o 1000 -g 1000 -m 0400 /secure/upload/serviceAccountKey.json /opt/labcheckin-api/firebase.json
+sudoedit /opt/labcheckin-api/api.env
 ```
 
-Set the following contents in `/etc/labcheckin/api.env`. The credential path refers to the file inside the container. [Firebase Admin SDK setup](https://firebase.google.com/docs/admin/setup)
+Set the following contents in `/opt/labcheckin-api/api.env`. The credential path refers to the file inside the container. [Firebase Admin SDK setup](https://firebase.google.com/docs/admin/setup)
 
 ```dotenv
 NODE_ENV=production
@@ -84,8 +84,8 @@ Run the container with the selected image tag. Host networking lets Nginx on the
 ```bash
 sudo docker run -d --name labcheckin-api \
   --network host --restart unless-stopped --init --log-driver local \
-  --env-file /etc/labcheckin/api.env \
-  --mount type=bind,source=/etc/labcheckin/firebase.json,target=/run/secrets/firebase.json,readonly \
+  --env-file /opt/labcheckin-api/api.env \
+  --mount type=bind,source=/opt/labcheckin-api/firebase.json,target=/run/secrets/firebase.json,readonly \
   "$image"
 
 sudo docker ps --filter name=labcheckin-api
@@ -108,7 +108,8 @@ server {
         proxy_pass http://127.0.0.1:3000;
         proxy_set_header Host $host;
         proxy_set_header X-Forwarded-Proto $scheme;
-        proxy_set_header X-Forwarded-For "";
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header X-Forwarded-Host "";
         proxy_set_header Forwarded "";
     }
 }
@@ -131,9 +132,13 @@ sudo /snap/bin/certbot renew --dry-run
 curl -fsS https://api.example.com/health
 ```
 
-Express uses the direct connection's IP. With this proxy, clients share the API's limit of 120 requests per minute across `/api/v1`. The shown configuration clears forwarded client IP headers. If client-specific limiting is needed, configure trusted proxy handling in the app and have Nginx set the forwarded IP from a trusted source. [Express behind proxies](https://expressjs.com/en/guide/behind-proxies/)
+Express trusts up to two proxy hops. Keep the Express listener private and have Nginx overwrite incoming `X-Forwarded-For` with its resolved client IP so rate limits use a trusted address. If another proxy fronts Nginx, configure Nginx to resolve client addresses from that trusted upstream. [Express behind proxies](https://expressjs.com/en/guide/behind-proxies/) · [Nginx proxy headers](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_set_header)
 
 ## 5. Logs, updates, and rollback for Docker CLI containers
+
+Express writes one JSON log line per request to stdout with the HTTP method, matched route template, response status, elapsed time, and outcome. The route is null when processing ends before a route matches. A client disconnect is logged as `aborted`, with a null status if the response headers were never sent. The log uses route templates so leave IDs, query strings, headers, and bodies stay out of request logs.
+
+With Compose, stream API request logs and worker errors with `sudo docker compose logs -f api`. With Docker CLI, use `sudo docker logs -f labcheckin-api`.
 
 ```bash
 sudo docker ps -a --filter name=labcheckin-api

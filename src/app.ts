@@ -3,12 +3,15 @@ import type { Auth } from "firebase-admin/auth";
 import type { Firestore } from "firebase-admin/firestore";
 import { errorHandler, notFound } from "./middleware/errorHandler.ts";
 import { createRateLimiter } from "./middleware/rateLimiter.ts";
+import { requestLogger } from "./middleware/requestLogger.ts";
 import { createApiRouter } from "./routes/api.routes.ts";
 import { createNotificationRouter } from "./routes/notification.routes.ts";
 
 export function createApp(auth: Auth, firestore: Firestore) {
   const app = express();
   app.disable("x-powered-by");
+  app.set("trust proxy", 2);
+  app.use(requestLogger);
 
   app.get("/health", (_req, res) => {
     res.set("Cache-Control", "no-store").json({ status: "ok" });

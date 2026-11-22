@@ -54,7 +54,7 @@ The response confirms the decision and the job committed atomically. Read the au
 | `429` | `RATE_LIMITED`. Use the `Retry-After` header |
 | `500`, `503` | `INTERNAL_ERROR` or `SERVICE_UNAVAILABLE` |
 
-Notification routes share a per-process limit of 120 requests per minute per IP seen by Express. The device endpoints also share a per-process limit of 20 requests per minute per authenticated UID. With the documented Nginx configuration, the API sees the proxy IP for proxied requests.
+Notification routes share a per-process limit of 120 requests per minute per IP seen by Express. The device endpoints also share a per-process limit of 20 requests per minute per authenticated UID. The documented Nginx configuration forwards its resolved client IP to Express. [Nginx setup](deployment.md#4-configure-nginx-and-https)
 
 ## Firestore data and delivery tracking
 

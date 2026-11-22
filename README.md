@@ -33,7 +33,7 @@ See the [Indonesian API documentation](docs/api.md) for request, response, and E
 
 Errors return `{"ok":false,"error":{"code":"<code>","message":"<message>"}}`. Authentication failures return `401 UNAUTHENTICATED`; unexpected Firebase Auth verification failures return `503 SERVICE_UNAVAILABLE`.
 
-Versioned routes accept JSON bodies up to 16 KiB and are limited to 120 requests per client IP per minute per process. Express uses the direct connection's IP. When a reverse proxy is introduced, its client IP handling needs explicit configuration. Use HTTPS at the reverse proxy in production.
+Versioned routes accept JSON bodies up to 16 KiB and are limited to 120 requests per client IP per minute per process. Express trusts up to two proxy hops. Use HTTPS at the reverse proxy and configure it to forward a trusted client IP. [Nginx setup](docs/deployment.md#4-configure-nginx-and-https)
 
 QR issuance requires an open session and an active session and class. Each successful request replaces the single active QR digest in Firestore. Its expiry is set to 15 minutes after the Firestore transaction's read of the active record. With concurrent requests, the last committed QR is active even if responses arrive in a different order. The `qrPayload` string contains the QR credential and should be kept out of logs.
 
