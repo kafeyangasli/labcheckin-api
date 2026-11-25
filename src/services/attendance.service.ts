@@ -174,6 +174,48 @@ type CheckInLocationVerifier = (
   location: ReturnType<typeof readCheckInRequest>["location"],
 ) => Promise<void>;
 
+import { haversineDistanceMeters } from "../utils/geo.ts";
+
+export const verifyCheckInLocation: CheckInLocationVerifier = async (
+  transaction: Transaction,
+  session: DocumentSnapshot,
+  location: {
+    latitude: number;
+    longitude: number;
+    accuracyMeters: number;
+  },
+): Promise<void> => {
+  // Illustrative schema — adjust to your actual Firestore fields.
+  const referenceLocation = session.get("location");
+  const radiusMeters = session.get("radiusMeters");
+
+  if (
+    !isCoordinates(referenceLocation) ||
+    typeof radiusMeters !== "number" ||
+    !Number.isFinite(radiusMeters) ||
+    radiusMeters <= 0
+  ) {
+    throw new ApiError(
+      503,
+      "SERVICE_UNAVAILABLE",
+      "Session location is not configured."
+    );
+  }
+
+  const distance = haversineDistanceMeters(
+    location,
+    referenceLocation
+  );
+
+  if (distance > radiusMeters) {
+    throw new ApiError(
+      403,
+      "OUTSIDE_GEOFENCE",
+      "You are outside the permitted attendance area."
+    );
+  }
+}
+
 export async function checkIn(
   firestore: Firestore,
   studentUid: string,
