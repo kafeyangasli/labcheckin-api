@@ -1,7 +1,7 @@
 import { FieldValue, Timestamp, type DocumentSnapshot, type Firestore, type Transaction } from "firebase-admin/firestore";
 import { ApiError } from "../middleware/errorHandler.ts";
 import { isFirestoreDocumentId } from "../utils/documentId.ts";
-import { isCoordinates } from "../utils/geo.ts";
+import { haversineDistanceMeters, isCoordinates } from "../utils/geo.ts";
 import { readQrToken, requireOpenSession, verifyActiveQr } from "./qr.service.ts";
 
 function readCheckInRequest(body: unknown) {
@@ -174,20 +174,28 @@ type CheckInLocationVerifier = (
   location: ReturnType<typeof readCheckInRequest>["location"],
 ) => Promise<void>;
 
-import { haversineDistanceMeters } from "../utils/geo.ts";
-
 export const verifyCheckInLocation: CheckInLocationVerifier = async (
-  transaction: Transaction,
-  session: DocumentSnapshot,
-  location: {
-    latitude: number;
-    longitude: number;
-    accuracyMeters: number;
-  },
-): Promise<void> => {
-  // Illustrative schema — adjust to your actual Firestore fields.
-  const referenceLocation = session.get("location");
-  const radiusMeters = session.get("radiusMeters");
+  transaction,
+  session,
+  location,
+) => {
+  const room: unknown = session.get("room");
+  if (typeof room !== "string" || !room.trim()) {
+    throw new ApiError(503, "SERVICE_UNAVAILABLE", "Session location is not configured.");
+  }
+
+  const laboratoryQuery = session.ref.firestore.collection("laboratories")
+    .where("name", "==", room.trim())
+    .where("isActive", "==", true)
+    .limit(2);
+  const laboratories = await transaction.get(laboratoryQuery);
+  if (laboratories.size !== 1) {
+    throw new ApiError(503, "SERVICE_UNAVAILABLE", "Session location is not configured.");
+  }
+
+  const laboratory = laboratories.docs[0];
+  const referenceLocation: unknown = laboratory.get("geoPoint");
+  const radiusMeters: unknown = laboratory.get("radiusMeters");
 
   if (
     !isCoordinates(referenceLocation) ||
