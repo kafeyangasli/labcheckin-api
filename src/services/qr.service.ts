@@ -119,13 +119,27 @@ export async function issueQr(firestore: Firestore, assistantUid: string, sessio
     }
     requireOpenSession(session, course);
 
-    // Reading the fixed document makes parallel replacements contend and supplies Firestore's clock.
-    const { readTime } = await transaction.get(activeTokenRef);
-    const expiresAt = new Timestamp(readTime.seconds + QR_TTL_SECONDS, readTime.nanoseconds);
-    const token = createQrToken();
-    const tokenDigest = digestQrToken(token).toString("hex");
-
-    transaction.set(activeTokenRef, { tokenDigest, expiresAt });
+    // The transaction coordinates concurrent issuance and supplies Firestore's clock.
+    const active = await transaction.get(activeTokenRef);
+    const { readTime } = active;
+    const activeExpiry: unknown = active.get("expiresAt");
+    const activeToken: unknown = active.get("token");
+    const canReuse =
+      activeExpiry instanceof Timestamp &&
+      activeExpiry.valueOf() > readTime.valueOf() &&
+      isQrToken(activeToken) &&
+      matchesQrToken(activeToken, active.get("tokenDigest"));
+    const token = canReuse ? activeToken : createQrToken();
+    const expiresAt = canReuse
+      ? activeExpiry
+      : new Timestamp(readTime.seconds + QR_TTL_SECONDS, readTime.nanoseconds);
+    if (!canReuse) {
+      transaction.set(activeTokenRef, {
+        token,
+        tokenDigest: digestQrToken(token).toString("hex"),
+        expiresAt,
+      });
+    }
 
     return {
       sessionId,

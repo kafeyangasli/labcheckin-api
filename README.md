@@ -35,7 +35,7 @@ Errors return `{"ok":false,"error":{"code":"<code>","message":"<message>"}}`. Au
 
 Versioned routes accept JSON bodies up to 16 KiB and are limited to 120 requests per client IP per minute per process. Express trusts up to two proxy hops. Use HTTPS at the reverse proxy and configure it to forward a trusted client IP. [Nginx setup](docs/deployment.md#4-configure-nginx-and-https)
 
-QR issuance requires an open session and an active session and class. Each successful request replaces the single active QR digest in Firestore. Its expiry is set to 15 minutes after the Firestore transaction's read of the active record. With concurrent requests, the last committed QR is active even if responses arrive in a different order. The `qrPayload` string contains the QR credential and should be kept out of logs.
+QR issuance requires an open session and an active session and class. Requests return the session's active QR payload and its original expiry while it is valid. If the active record is missing, expired, or contains only a legacy digest, issuance generates a QR that expires 15 minutes after the Firestore transaction reads the active record. The active token is stored in the server-only Firestore document. Keep the token and the `qrPayload` response out of logs.
 
 ## Check-in validation status
 
