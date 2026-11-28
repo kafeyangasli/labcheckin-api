@@ -25,6 +25,14 @@ function readServerKey() {
   return serverKey;
 }
 
+function readSignatureSecretKey() {
+  const signatureSecretKey = process.env.MIDTRANS_SIGNATURE_SECRET_KEY?.trim();
+  if (!signatureSecretKey) {
+    throw new ApiError(503, "SERVICE_UNAVAILABLE", "Midtrans Sandbox webhook verification is not configured.");
+  }
+  return signatureSecretKey;
+}
+
 function unavailable() {
   return new ApiError(502, "PAYMENT_PROVIDER_ERROR", "Midtrans Sandbox could not confirm the request.");
 }
@@ -45,7 +53,9 @@ export function verifyMidtransNotification(body: unknown) {
   if (!isOrderId(orderId) || typeof statusCode !== "string" || !/^\d{3}$/.test(statusCode) || amount === null) {
     throw new ApiError(400, "VALIDATION_ERROR", "The Midtrans order or amount is invalid.");
   }
-  const expected = createHash("sha512").update(`${orderId}${statusCode}${grossAmount}${readServerKey()}`).digest();
+  const expected = createHash("sha512")
+    .update(`${orderId}${statusCode}${grossAmount}${readSignatureSecretKey()}`)
+    .digest();
   if (typeof signature !== "string" || !/^[a-fA-F0-9]{128}$/.test(signature) ||
     !timingSafeEqual(expected, Buffer.from(signature, "hex"))) {
     throw new ApiError(401, "UNAUTHENTICATED", "The Midtrans notification signature is invalid.");
