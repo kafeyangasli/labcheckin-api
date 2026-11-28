@@ -2,6 +2,7 @@ import { FieldValue, Timestamp, type DocumentSnapshot, type Firestore, type Tran
 import { ApiError } from "../middleware/errorHandler.ts";
 import { isFirestoreDocumentId } from "../utils/documentId.ts";
 import { haversineDistanceMeters, isCoordinates } from "../utils/geo.ts";
+import { enqueueFineNotification } from "./notificationJobs.ts";
 import { readQrToken, requireOpenSession, verifyActiveQr } from "./qr.service.ts";
 
 function readCheckInRequest(body: unknown) {
@@ -119,15 +120,15 @@ export async function validateQrAndStudentEligibility(
 }
 
 // Use the verified UID and snapshots from the same write transaction after all check-in reads.
-export async function writeAttendanceParticipation(
+async function writeAttendanceParticipation(
   transaction: Transaction,
   studentUid: string,
   session: DocumentSnapshot,
   membership: DocumentSnapshot,
+  laboratory: DocumentSnapshot,
 ) {
   const participationRef = session.ref.collection("participations").doc(studentUid);
   const participation = await transaction.get(participationRef);
-  const timestamp = FieldValue.serverTimestamp();
 
   if (participation.exists) {
     const kind: unknown = participation.get("kind");
@@ -135,16 +136,64 @@ export async function writeAttendanceParticipation(
     if (kind === "attendance" || (rejectedLeave && participation.get("attendanceCheckedInAt") != null)) {
       throw new ApiError(409, "ALREADY_CHECKED_IN", "Attendance has already been recorded for this session.");
     }
-    if (!rejectedLeave) {
+    if (!rejectedLeave || participation.get("absenceType") === "excused_absence" ||
+      participation.get("fineExempt") === true) {
       throw new ApiError(409, "PARTICIPATION_CONFLICT", "An existing participation blocks attendance for this session.");
     }
+  }
 
+  const startsAt: unknown = session.get("startsAt");
+  const gracePeriodMinutes: unknown = session.get("gracePeriodMinutes") ?? laboratory.get("gracePeriodMinutes");
+  if (!(startsAt instanceof Timestamp) || typeof gracePeriodMinutes !== "number" ||
+    !Number.isSafeInteger(gracePeriodMinutes) || gracePeriodMinutes < 0) {
+    throw new ApiError(503, "SERVICE_UNAVAILABLE", "The session's late attendance policy is not configured.");
+  }
+
+  // The Firestore clock supplies both the classification instant and the stored check-in time.
+  const checkedInAt = participation.readTime;
+  const elapsedSecondsRoundedUp = checkedInAt.seconds - startsAt.seconds +
+    Number(checkedInAt.nanoseconds > startsAt.nanoseconds);
+  const lateMinutes = Math.max(0, Math.ceil(elapsedSecondsRoundedUp / 60) - gracePeriodMinutes);
+  const attendanceStatus = lateMinutes > 0 ? "late" : "on_time";
+  const fineId = lateMinutes > 0 ? `${session.id}_${studentUid}` : null;
+  const timestamp = FieldValue.serverTimestamp();
+  const attendance = { attendanceStatus, lateMinutes, fineId };
+
+  if (fineId !== null) {
+    const amount: unknown = session.get("fineAmount") ?? laboratory.get("fineAmount");
+    if (typeof amount !== "number" || !Number.isSafeInteger(amount) || amount <= 0) {
+      throw new ApiError(503, "SERVICE_UNAVAILABLE", "The session's late fine amount is not configured.");
+    }
+    if (!isFirestoreDocumentId(fineId)) throw new Error("The fine ID is invalid.");
+    transaction.create(session.ref.firestore.collection("fines").doc(fineId), {
+      studentId: studentUid,
+      sessionId: session.id,
+      classId: session.get("classId"),
+      labId: laboratory.id,
+      participationId: participationRef.id,
+      sessionTitle: session.get("title") ?? null,
+      lateMinutes,
+      amount,
+      currency: "IDR",
+      status: "unpaid",
+      orderId: null,
+      paidAt: null,
+      createdAt: timestamp,
+      updatedAt: timestamp,
+    });
+    enqueueFineNotification(transaction, session.ref.firestore, {
+      type: "fine_created", fineId, recipientUid: studentUid, sessionId: session.id,
+    });
+  }
+
+  if (participation.exists) {
     transaction.update(participationRef, {
+      ...attendance,
       attendanceCreatedAt: timestamp,
       attendanceUpdatedAt: timestamp,
-      attendanceCheckedInAt: timestamp,
+      attendanceCheckedInAt: checkedInAt,
     });
-    return { participationRef, checkedInAtField: "attendanceCheckedInAt" } as const;
+    return { ...attendance, checkedInAt };
   }
 
   const studentName: unknown = membership.get("studentName");
@@ -154,6 +203,7 @@ export async function writeAttendanceParticipation(
   }
 
   transaction.create(participationRef, {
+    ...attendance,
     sessionId: session.id,
     classId: session.get("classId"),
     assistantId: session.get("assistantId"),
@@ -163,16 +213,16 @@ export async function writeAttendanceParticipation(
     kind: "attendance",
     createdAt: timestamp,
     updatedAt: timestamp,
-    checkedInAt: timestamp,
+    checkedInAt,
   });
-  return { participationRef, checkedInAtField: "checkedInAt" } as const;
+  return { ...attendance, checkedInAt };
 }
 
 type CheckInLocationVerifier = (
   transaction: Transaction,
   session: DocumentSnapshot,
   location: ReturnType<typeof readCheckInRequest>["location"],
-) => Promise<void>;
+) => Promise<DocumentSnapshot>;
 
 export const verifyCheckInLocation: CheckInLocationVerifier = async (
   transaction,
@@ -222,6 +272,7 @@ export const verifyCheckInLocation: CheckInLocationVerifier = async (
       "You are outside the permitted attendance area."
     );
   }
+  return laboratory;
 }
 
 export async function checkIn(
@@ -230,7 +281,7 @@ export async function checkIn(
   body: unknown,
   verifyLocation?: CheckInLocationVerifier,
 ) {
-  const { sessionId, participationRef, checkedInAtField } = await firestore.runTransaction(async (transaction) => {
+  return firestore.runTransaction(async (transaction) => {
     const { session, membership, location } = await validateQrAndStudentEligibility(
       firestore,
       transaction,
@@ -240,17 +291,10 @@ export async function checkIn(
     if (!verifyLocation) {
       throw new ApiError(503, "SERVICE_UNAVAILABLE", "Check-in location verification is unavailable.");
     }
-    await verifyLocation(transaction, session, location);
-
-    const participation = await writeAttendanceParticipation(transaction, studentUid, session, membership);
-    return { sessionId: session.id, ...participation };
+    const laboratory = await verifyLocation(transaction, session, location);
+    const { checkedInAt, ...attendance } = await writeAttendanceParticipation(
+      transaction, studentUid, session, membership, laboratory,
+    );
+    return { sessionId: session.id, status: "present" as const, ...attendance, checkedInAt: checkedInAt.toDate().toISOString() };
   });
-
-  const committed = await participationRef.get();
-  const checkedInAt: unknown = committed.get(checkedInAtField);
-  if (!(checkedInAt instanceof Timestamp)) {
-    throw new ApiError(503, "SERVICE_UNAVAILABLE", "The committed attendance time could not be confirmed.");
-  }
-
-  return { sessionId, status: "present" as const, checkedInAt: checkedInAt.toDate().toISOString() };
 }

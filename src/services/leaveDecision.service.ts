@@ -88,6 +88,7 @@ export async function decideLeave(
     const timestamp = FieldValue.serverTimestamp();
     transaction.update(leaveRef, {
       status, reviewedBy: reviewerUid, reviewedAt: timestamp, updatedAt: timestamp, reviewNote,
+      ...(status === "approved" ? { absenceType: "excused_absence", fineExempt: true } : {}),
     });
     transaction.create(jobRef, {
       type,

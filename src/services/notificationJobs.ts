@@ -1,4 +1,5 @@
-import type { Timestamp } from "firebase-admin/firestore";
+import { createHash } from "node:crypto";
+import { FieldValue, type Firestore, type Timestamp, type Transaction } from "firebase-admin/firestore";
 
 export const NOTIFICATION_JOBS = "notificationJobs";
 
@@ -8,6 +9,10 @@ export type SessionNotificationEvent = {
   classId: string;
   sessionTitle: string;
 } & ({ type: "session_opened"; sessionRoom: string } | { type: "schedule_changed" });
+
+type FineNotificationEvent = { fineId: string } & (
+  { type: "fine_created" } | { type: "payment_succeeded" | "payment_failed"; orderId: string }
+);
 
 export type Delivery = {
   deviceId: string;
@@ -21,7 +26,9 @@ export type Delivery = {
   lastError: string | null;
 };
 
-export type NotificationJob = ({ type: LeaveNotificationType; leaveId: string } | SessionNotificationEvent) & {
+export type NotificationJob = (
+  { type: LeaveNotificationType; leaveId: string } | SessionNotificationEvent | FineNotificationEvent
+) & {
   recipientUid: string;
   sessionId: string;
   status:
@@ -34,3 +41,24 @@ export type NotificationJob = ({ type: LeaveNotificationType; leaveId: string } 
   nextAttemptAt?: Timestamp;
   createdAt: Timestamp;
 };
+
+export function enqueueFineNotification(
+  transaction: Transaction,
+  firestore: Firestore,
+  event: FineNotificationEvent & { recipientUid: string; sessionId: string },
+) {
+  const eventKey = [event.type, event.type === "fine_created" ? event.fineId : event.orderId];
+  const jobId = createHash("sha256").update(JSON.stringify(eventKey)).digest("hex");
+  const timestamp = FieldValue.serverTimestamp();
+  transaction.create(firestore.collection(NOTIFICATION_JOBS).doc(jobId), {
+    ...event,
+    status: "queued",
+    attempts: 0,
+    deliveries: null,
+    leaseId: null,
+    lastError: null,
+    nextAttemptAt: timestamp,
+    createdAt: timestamp,
+    updatedAt: timestamp,
+  });
+}

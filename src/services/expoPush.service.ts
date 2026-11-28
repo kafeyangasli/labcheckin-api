@@ -62,6 +62,39 @@ function pushContent(job: NotificationJob): Pick<ExpoPushMessage, "title" | "bod
     };
   }
 
+  if (job.type === "fine_created" || job.type === "payment_succeeded" || job.type === "payment_failed") {
+    const messages = {
+      fine_created: {
+        eventType: "FINE_CREATED",
+        title: "Tagihan Denda Baru",
+        body: "Denda keterlambatan tersedia di daftar tagihan Anda.",
+      },
+      payment_succeeded: {
+        eventType: "PAYMENT_SUCCEEDED",
+        title: "Pembayaran Berhasil",
+        body: "Pembayaran denda Anda berhasil.",
+      },
+      payment_failed: {
+        eventType: "PAYMENT_FAILED",
+        title: "Pembayaran Gagal",
+        body: "Percobaan pembayaran denda Anda gagal atau kedaluwarsa.",
+      },
+    };
+    const { title, body, eventType } = messages[job.type];
+    return {
+      title,
+      body,
+      data: {
+        type: job.type,
+        eventType,
+        fineId: job.fineId,
+        sessionId: job.sessionId,
+        timestamp,
+        ...(job.type === "fine_created" ? {} : { orderId: job.orderId }),
+      },
+    };
+  }
+
   const approved = job.type === "leave_approved";
   return {
     title: approved ? "Leave Request Approved" : "Leave Request Rejected",

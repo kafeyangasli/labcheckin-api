@@ -6,6 +6,11 @@ import {
   createIssueQrController,
   createValidateQrController,
 } from "../controllers/attendance.controller.ts";
+import {
+  createMidtransWebhookController,
+  createPaymentCheckoutController,
+  createPaymentStatusController,
+} from "../controllers/payment.controller.ts";
 import { createOpenSessionController, createUpdateScheduleController } from "../controllers/session.controller.ts";
 import { authenticate, type AuthLocals } from "../middleware/authenticate.ts";
 
@@ -21,6 +26,9 @@ export function createApiRouter(auth: Auth, firestore: Firestore) {
   router.post("/attendance/check-in", requireAuth, createCheckInController(firestore));
   router.post("/sessions/:sessionId/open", requireAuth, createOpenSessionController(firestore));
   router.patch("/sessions/:sessionId/schedule", requireAuth, createUpdateScheduleController(firestore));
+  router.post("/payments/create-transaction", requireAuth, createPaymentCheckoutController(firestore));
+  router.post("/payments/midtrans-webhook", createMidtransWebhookController(firestore));
+  router.get("/payments/:orderId/status", requireAuth, createPaymentStatusController(firestore));
 
   return router;
 }
