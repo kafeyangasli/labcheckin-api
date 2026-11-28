@@ -62,7 +62,7 @@ function pushContent(job: NotificationJob): Pick<ExpoPushMessage, "title" | "bod
     };
   }
 
-  if (job.type === "fine_created" || job.type === "payment_succeeded" || job.type === "payment_failed") {
+  if ("fineId" in job) {
     const messages = {
       fine_created: {
         eventType: "FINE_CREATED",

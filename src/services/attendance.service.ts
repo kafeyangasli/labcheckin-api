@@ -91,7 +91,7 @@ async function verifyStudentQr(
   requireOpenSession(session, course);
   await verifyActiveQr(transaction, sessionRef, token);
 
-  return { session, membership };
+  return { session, membership, course };
 }
 
 export async function validateQrForStudent(
@@ -115,8 +115,8 @@ export async function validateQrAndStudentEligibility(
   body: unknown,
 ) {
   const { sessionId, qrPayload, location } = readCheckInRequest(body);
-  const { session, membership } = await verifyStudentQr(firestore, transaction, studentUid, sessionId, qrPayload);
-  return { session, membership, location };
+  const { session, membership, course } = await verifyStudentQr(firestore, transaction, studentUid, sessionId, qrPayload);
+  return { session, membership, course, location };
 }
 
 // Use the verified UID and snapshots from the same write transaction after all check-in reads.
@@ -125,7 +125,8 @@ async function writeAttendanceParticipation(
   studentUid: string,
   session: DocumentSnapshot,
   membership: DocumentSnapshot,
-  laboratory: DocumentSnapshot,
+  course: DocumentSnapshot,
+  labId: string,
 ) {
   const participationRef = session.ref.collection("participations").doc(studentUid);
   const participation = await transaction.get(participationRef);
@@ -143,7 +144,9 @@ async function writeAttendanceParticipation(
   }
 
   const startsAt: unknown = session.get("startsAt");
-  const gracePeriodMinutes: unknown = session.get("gracePeriodMinutes") ?? laboratory.get("gracePeriodMinutes");
+  const sessionGracePeriod: unknown = session.get("gracePeriodMinutes");
+  const sessionFineAmount: unknown = session.get("fineAmount");
+  const gracePeriodMinutes: unknown = sessionGracePeriod ?? course.get("gracePeriodMinutes");
   if (!(startsAt instanceof Timestamp) || typeof gracePeriodMinutes !== "number" ||
     !Number.isSafeInteger(gracePeriodMinutes) || gracePeriodMinutes < 0) {
     throw new ApiError(503, "SERVICE_UNAVAILABLE", "The session's late attendance policy is not configured.");
@@ -158,10 +161,11 @@ async function writeAttendanceParticipation(
   const fineId = lateMinutes > 0 ? `${session.id}_${studentUid}` : null;
   const timestamp = FieldValue.serverTimestamp();
   const attendance = { attendanceStatus, lateMinutes, fineId };
+  const amount: unknown = sessionFineAmount ?? course.get("fineAmount");
+  const fineAmount = typeof amount === "number" && Number.isSafeInteger(amount) && amount > 0 ? amount : undefined;
 
   if (fineId !== null) {
-    const amount: unknown = session.get("fineAmount") ?? laboratory.get("fineAmount");
-    if (typeof amount !== "number" || !Number.isSafeInteger(amount) || amount <= 0) {
+    if (fineAmount === undefined) {
       throw new ApiError(503, "SERVICE_UNAVAILABLE", "The session's late fine amount is not configured.");
     }
     if (!isFirestoreDocumentId(fineId)) throw new Error("The fine ID is invalid.");
@@ -169,11 +173,11 @@ async function writeAttendanceParticipation(
       studentId: studentUid,
       sessionId: session.id,
       classId: session.get("classId"),
-      labId: laboratory.id,
+      labId,
       participationId: participationRef.id,
       sessionTitle: session.get("title") ?? null,
       lateMinutes,
-      amount,
+      amount: fineAmount,
       currency: "IDR",
       status: "unpaid",
       orderId: null,
@@ -184,6 +188,14 @@ async function writeAttendanceParticipation(
     enqueueFineNotification(transaction, session.ref.firestore, {
       type: "fine_created", fineId, recipientUid: studentUid, sessionId: session.id,
     });
+  }
+
+  // Copy missing policy fields on legacy sessions in the same transaction as attendance.
+  const missingPolicy: { gracePeriodMinutes?: number; fineAmount?: number } = {};
+  if (sessionGracePeriod == null) missingPolicy.gracePeriodMinutes = gracePeriodMinutes;
+  if (sessionFineAmount == null && fineAmount !== undefined) missingPolicy.fineAmount = fineAmount;
+  if (Object.keys(missingPolicy).length > 0) {
+    transaction.update(session.ref, { ...missingPolicy, updatedAt: timestamp });
   }
 
   if (participation.exists) {
@@ -282,7 +294,7 @@ export async function checkIn(
   verifyLocation?: CheckInLocationVerifier,
 ) {
   return firestore.runTransaction(async (transaction) => {
-    const { session, membership, location } = await validateQrAndStudentEligibility(
+    const { session, membership, course, location } = await validateQrAndStudentEligibility(
       firestore,
       transaction,
       studentUid,
@@ -293,7 +305,7 @@ export async function checkIn(
     }
     const laboratory = await verifyLocation(transaction, session, location);
     const { checkedInAt, ...attendance } = await writeAttendanceParticipation(
-      transaction, studentUid, session, membership, laboratory,
+      transaction, studentUid, session, membership, course, laboratory.id,
     );
     return { sessionId: session.id, status: "present" as const, ...attendance, checkedInAt: checkedInAt.toDate().toISOString() };
   });

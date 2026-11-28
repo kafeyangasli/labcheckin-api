@@ -29,7 +29,7 @@ See the [Indonesian API documentation](docs/api.md) for request, response, and E
 | `GET /health` | Public | `200` with `{"status":"ok"}`. Reports process liveness only. |
 | `GET /api/v1/auth/me` | `Authorization: Bearer <firebase-id-token>` | `200` with `{"ok":true,"data":{"uid":"<verified-uid>"}}`. |
 | `POST /api/v1/attendance/qr/issue` | Firebase Bearer token for the assistant who owns the session and class | Send `{"sessionId":"<session-id>"}` as JSON. A `200` response contains `sessionId`, `qrPayload`, and `expiresAt`. |
-| `POST /api/v1/attendance/check-in` | Firebase Bearer token for the student | Checks QR and student eligibility. Valid requests return `503 SERVICE_UNAVAILABLE` while the approved location verifier is pending. |
+| `POST /api/v1/attendance/check-in` | Firebase Bearer token for the student | Checks QR, student eligibility, and location. Records attendance using the session's snapshot of the class's grace period and fine amount. |
 
 Errors return `{"ok":false,"error":{"code":"<code>","message":"<message>"}}`. Authentication failures return `401 UNAUTHENTICATED`; unexpected Firebase Auth verification failures return `503 SERVICE_UNAVAILABLE`.
 

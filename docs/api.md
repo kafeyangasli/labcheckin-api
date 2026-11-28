@@ -90,12 +90,12 @@ API menggunakan UID dari Firebase Auth. Profil pengguna harus memiliki `role` da
 }
 ```
 
-API mengambil UID mahasiswa dari Firebase Auth. Setelah pemeriksaan QR, sesi, kelas, dan keanggotaan lolos, permintaan saat ini berhenti dengan `503 SERVICE_UNAVAILABLE` karena verifikasi lokasi masih menunggu kontrak yang disetujui.
+API mengambil UID mahasiswa dari Firebase Auth, memverifikasi QR dan keanggotaan, lalu memeriksa lokasi perangkat terhadap radius laboratorium. Untuk menentukan keterlambatan dan nominal denda, API menggunakan `gracePeriodMinutes` dan `fineAmount` yang disalin dari kelas saat sesi dibuat. Untuk sesi lama, API menyalin nilai kebijakan yang belum tersimpan dari kelas saat check-in berhasil.
 
-**Respons `200 OK` setelah verifikasi lokasi tersedia** dengan header `Cache-Control: no-store`. API membaca `checkedInAt` dari dokumen yang sudah disimpan dan mengembalikannya sebagai ISO 8601 UTC.
+**Respons `200 OK`** dengan header `Cache-Control: no-store`. API menyimpan waktu check-in berdasarkan waktu Firestore dan mengembalikan `checkedInAt` dalam format ISO 8601 UTC.
 
 ```json
-{"ok":true,"data":{"sessionId":"session123","status":"present","checkedInAt":"2026-11-20T12:00:00.000Z"}}
+{"ok":true,"data":{"sessionId":"session123","status":"present","attendanceStatus":"on_time","lateMinutes":0,"fineId":null,"checkedInAt":"2026-11-20T12:00:00.000Z"}}
 ```
 
 ## Respons galat
@@ -129,7 +129,7 @@ Gunakan status HTTP dan `error.code` untuk menentukan tindakan di aplikasi.
 | 422 | `LOCATION_UNAVAILABLE` | Lokasi perangkat wajib disertakan untuk check-in. |
 | 429 | `RATE_LIMITED` | Batas permintaan tercapai. Periksa header `Retry-After`. |
 | 500 | `INTERNAL_ERROR` | Terjadi galat pada server, misalnya data asisten sesi dan kelas tidak konsisten. |
-| 503 | `SERVICE_UNAVAILABLE` | Verifikasi Firebase Auth, verifikasi lokasi check-in, atau konfirmasi waktu presensi sedang tidak tersedia. |
+| 503 | `SERVICE_UNAVAILABLE` | Verifikasi Firebase Auth tidak tersedia, atau konfigurasi lokasi, waktu mulai, atau kebijakan keterlambatan/denda belum valid. |
 
 Rute `/api/v1` dibatasi 120 permintaan per menit per IP yang dilihat API.
 
