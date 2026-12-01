@@ -14,7 +14,7 @@ Use the same API origin as attendance, with HTTPS in production. The routes belo
 
 Generate an installation ID from at least 128 bits of randomness and persist it per installation across accounts. The API accepts 16–128 URL-safe letters, digits, underscores, and hyphens. Generate `detachKey` from 32 cryptographically random bytes encoded as unpadded base64url. Store it securely before registering and generate a fresh one for each new sign-in attachment, including a new sign-in by the same account. Keep the same key when renewing that attachment or rotating the push token. The server stores a hash and grants a seven-day lease to these registrations. Renew while signed in before the lease expires. The worker skips expired registrations.
 
-Pause registration before signing out and wait for any in-flight registration. If detachment cannot reach Express, persist the installation ID and old detach key for retry once online, then proceed with local sign-out. Retry with the original key after Firebase sign-out and remove it after `204`. No previous account credentials are needed. A new registration supersedes the old one, and a stale retry cannot detach the new key. The worker may already have handed a push to Expo before it learns of sign-out. Keep the Expo token and detach key out of logs. Older clients can continue to use bearer-authenticated deletion for their legacy registration.
+Pause registration before signing out and wait for any in-flight registration. If detachment cannot reach Express, persist the installation ID and old detach key for retry once online, then proceed with local sign-out. Retry with the original key after Firebase sign-out and remove it after `204`. Express records the revoked key even if the registration has yet to commit. A registration using a revoked key receives `409 ATTACHMENT_DETACHED`. A fresh sign-in uses a new key and a stale detach cannot remove it. The worker may already have handed a push to Expo before it learns of sign-out. Keep the Expo token and detach key out of logs. Older clients can continue to use bearer-authenticated deletion for their legacy registration.
 
 Generate the route parameter from both IDs on the review record. Firestore keys the participation by student UID within each session. The API path uses a composite of the two IDs so reviews for the same student in different sessions address different records.
 
@@ -52,7 +52,7 @@ The response confirms the decision and the job committed atomically. Read the au
 | `401` | `UNAUTHENTICATED` for a missing or rejected Firebase token |
 | `403` | `FORBIDDEN` when the caller cannot review the class's leave request |
 | `404` | `NOT_FOUND` for a missing leave, session, class, or class membership |
-| `409` | `CONFLICT` for an already-reviewed leave or `DEVICE_LIMIT_REACHED` at ten devices per account |
+| `409` | `CONFLICT` for an already-reviewed leave, `DEVICE_LIMIT_REACHED` at ten devices per account, or `ATTACHMENT_DETACHED` for a revoked attachment key |
 | `413`, `415` | Body over 16 KiB or unsupported content type or encoding |
 | `429` | `RATE_LIMITED`. Use the `Retry-After` header |
 | `500`, `503` | `INTERNAL_ERROR` or `SERVICE_UNAVAILABLE` |
@@ -64,6 +64,7 @@ Notification routes have a per-process limit of 120 requests per minute per IP s
 - `sessions/{sessionId}/participations/{studentId}` remains the source of truth. The assistant currently assigned to the class can review inherited pending leave, including pending leave on a closed session. A decision records the actual reviewer in `reviewedBy`. The original assistant attribution stays on the historical record. The student's canonical membership must still match the student and class and may be inactive for historical leave.
 - `deviceTokens/{tokenId}` stores `userId`, `installationId`, `expoPushToken`, `registrationId`, `createdAt`, and `updatedAt`, plus `detachKeyHash` and `expiresAt` for leased registrations. The ID is the SHA-256 of `JSON.stringify([uid, installationId])`. Registration atomically removes older registrations for the same installation or Expo token, including registrations under a different user. A transfer that hits the new account's ten-device limit still removes superseded registrations. Each successful registration gets a new `registrationId` so an old receipt cannot delete a refreshed registration.
 - `deviceTokenLocks` stores timestamps under hashed scope keys to serialize concurrent registrations for the same user, installation, or token.
+- `deviceTokenRevocations/{detachKeyHash}` records detachment before or after registration can commit. Documents carry only the hash in their ID and an `expiresAt` timestamp seven days later. Configure Firestore TTL on `deviceTokenRevocations.expiresAt` to clean up old records. The server honors a revocation while its document exists. [Firestore TTL policy](https://firebase.google.com/docs/firestore/ttl)
 - `notificationJobs/{jobId}` stores the event type, recipient UID, session ID, opaque leave reference, timestamps, lease, and sanitized error code. Each delivery entry associates the device record ID and the registration version used for the send with its receipt IDs and attempt status. The worker reads the Expo token from the device record at send time. Review notes stay on the participation document.
 
 Keep the default single-field indexes on `deviceTokens.userId`, `deviceTokens.installationId`, `deviceTokens.expoPushToken`, and `notificationJobs.nextAttemptAt` (ascending). These queries use one field each. The job document ID is a SHA-256 digest of the participation path. The push payload uses this opaque value for `data.leaveId` and includes both the lowercase `data.type` and the mobile app's uppercase `data.eventType`, plus `data.sessionId` and the job creation timestamp in milliseconds. The existing Expo tap handler routes to the student's leave detail using the session ID.
@@ -86,16 +87,18 @@ Use the existing Firebase project and Application Default Credentials for the AP
 
 ## Expo and Firestore Rules handoff
 
-1. Replace direct token writes and token lookup with API registration and installation-specific deletion. Roll out fresh registrations for supported mobile clients.
-2. Route approval and rejection through the API using the encoded ID and `reviewNote` contract above. Keep the Firestore read listeners for pending reviews and student leave detail. Remove client-side push dispatch for these decisions.
-3. Remove the existing `allow update: if ownsParentClass() && validReview();` from the nested `/sessions/{sessionId}/participations/{studentId}` match and remove the unused `validReview` helper. Preserve the existing participation reads and creates and the collection group read rules. The decision and any server-side classification or attendance updates use privileged writers.
-4. Add the following server-only matches inside `match /databases/{database}/documents` and audit overlapping wildcards for permissive rules. Firestore grants access when any matching rule permits it. [Firestore Rules structure](https://firebase.google.com/docs/firestore/security/rules-structure)
+Expo uses the registration, detachment, approval, and rejection endpoints above. Its checked-in rules allow authorized participation reads and student leave creation. Participation updates are made by privileged services. Verify the deployed rules match the repository before relying on these restrictions.
+
+Keep the following collections server-only. These matches document the expected policy, including for collections denied by default. Check for overlapping wildcard grants before deploying changes. [Firestore Rules structure](https://firebase.google.com/docs/firestore/security/rules-structure)
 
 ```javascript
 match /deviceTokens/{tokenId} {
   allow read, write: if false;
 }
 match /deviceTokenLocks/{lockId} {
+  allow read, write: if false;
+}
+match /deviceTokenRevocations/{detachKeyHash} {
   allow read, write: if false;
 }
 match /notificationJobs/{jobId} {
@@ -108,8 +111,6 @@ match /roomBookingLocks/{lockId} {
   allow read, write: if false;
 }
 ```
-
-Ship the leave migration with the review-rule change so older clients cannot bypass the API and skip job creation.
 
 ## Session alert endpoints
 
@@ -179,5 +180,5 @@ Both payloads carry `data.sessionId`, `data.classId`, `data.timestamp` in Unix m
 ### Mobile cutover and rules
 
 1. Use `POST /api/v1/sessions/availability` for a non-reserving availability check and `POST /api/v1/sessions` for the final booking. Pass the selected `labId` on creation and on room changes. Keep subscriptions for state and server timestamps. [Scheduling API](api.md#post-apiv1sessions)
-2. In `src/lib/labCheckInApi.ts`, allow `PATCH` and read the API error envelope for these calls so the UI can distinguish `NOT_STARTED`, `CLASS_ARCHIVED`, `SESSION_ARCHIVED`, and `CONFLICT`. Use the existing `EXPO_PUBLIC_LABCHECKIN_API_URL`, current user's `getIdToken()`, and one retry on `401` with `getIdToken(true)` if the same user is still signed in. On a timeout or other ambiguous response, reconcile with the session listener before retrying. An intervening edit can make an old patch a new change. Use the existing token registration and tap handler. For Expo Web on another origin, include `POST`, `PATCH`, and the two request headers in the matching CORS preflight policy. [Firebase ID token verification](https://firebase.google.com/docs/auth/admin/verify-id-tokens)
-3. Coordinate the client cutover with Firestore Rules. Once the supported clients book through Express, disable direct session creation and narrow session reads to authorized classes. Keep direct close and archive checks aligned with current assignment if those operations remain in Firestore. [Firestore Rules structure](https://firebase.google.com/docs/firestore/security/rules-structure)
+2. On a timeout or other ambiguous schedule update response, reconcile with the session listener before retrying. An intervening edit can make an old patch a new change. For Expo Web on another origin, configure the Express allowlist. [CORS setup](deployment.md#cors)
+3. Once supported clients book through Express, disable direct session creation in Firestore Rules. Verify that the deployed session read, close, and archive rules match the current assignment policy. [Firestore Rules structure](https://firebase.google.com/docs/firestore/security/rules-structure)

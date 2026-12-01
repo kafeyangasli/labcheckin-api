@@ -5,9 +5,9 @@ import { startNotificationWorker } from "./services/notificationWorker.ts";
 import { startSupersededCheckoutWorker } from "./services/payment.service.ts";
 
 try {
-  const { host, port, projectId, expoAccessToken, locationPolicy } = loadEnv();
+  const { host, port, projectId, expoAccessToken, locationPolicy, corsAllowedOrigins } = loadEnv();
   const { auth, firestore } = initializeFirebase(projectId);
-  const server = createApp(auth, firestore, locationPolicy).listen(port, host);
+  const server = createApp(auth, firestore, locationPolicy, corsAllowedOrigins).listen(port, host);
 
   server.once("listening", () => {
     server.once("close", startNotificationWorker(firestore, expoAccessToken));

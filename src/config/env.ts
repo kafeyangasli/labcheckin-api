@@ -20,6 +20,19 @@ function readInteger(name: string, fallback: number, minimum: number) {
   return value;
 }
 
+function readCorsAllowedOrigins() {
+  const raw = process.env.CORS_ALLOWED_ORIGINS?.trim();
+  if (!raw) return [];
+  const origins = raw.split(",").map((entry) => entry.trim());
+  for (const origin of origins) {
+    const url = URL.parse(origin);
+    if (!url || (url.protocol !== "http:" && url.protocol !== "https:") || url.origin !== origin) {
+      throw new EnvironmentError("CORS_ALLOWED_ORIGINS must be a comma-separated list of HTTP or HTTPS origins without paths.");
+    }
+  }
+  return origins;
+}
+
 export function loadEnv() {
   const nodeEnv = process.env.NODE_ENV ?? "development";
   if (nodeEnv !== "development" && nodeEnv !== "production" && nodeEnv !== "test") {
@@ -67,5 +80,5 @@ export function loadEnv() {
     maxFutureSkewMs: readInteger("CHECK_IN_MAX_LOCATION_FUTURE_SKEW_MS", defaultCheckInLocationPolicy.maxFutureSkewMs, 0),
     maxAccuracyMeters: readInteger("CHECK_IN_MAX_LOCATION_ACCURACY_METERS", defaultCheckInLocationPolicy.maxAccuracyMeters, 1),
   };
-  return { host, port, projectId, expoAccessToken, locationPolicy };
+  return { host, port, projectId, expoAccessToken, locationPolicy, corsAllowedOrigins: readCorsAllowedOrigins() };
 }

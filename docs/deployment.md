@@ -33,11 +33,11 @@ Use an authorized service account for `labcheckin-58c73` with permission to look
 
 ```bash
 sudo install -d -o root -g root -m 0700 /opt/labcheckin-api
-sudo install -o 1000 -g 1000 -m 0400 /secure/upload/serviceAccountKey.json /opt/labcheckin-api/firebase.json
-sudoedit /opt/labcheckin-api/api.env
+sudo install -o 1000 -g 1000 -m 0400 /secure/upload/serviceAccountKey.json /opt/labcheckin-api/serviceAccountKey.json
+sudoedit /opt/labcheckin-api/.env
 ```
 
-Set the following contents in `/opt/labcheckin-api/api.env`. The credential path refers to the file inside the container. [Firebase Admin SDK setup](https://firebase.google.com/docs/admin/setup)
+Set the following contents in `/opt/labcheckin-api/.env`. The credential path refers to the file inside the container. [Firebase Admin SDK setup](https://firebase.google.com/docs/admin/setup)
 
 ```dotenv
 NODE_ENV=production
@@ -84,8 +84,8 @@ Run the container with the selected image tag. Host networking lets Nginx on the
 ```bash
 sudo docker run -d --name labcheckin-api \
   --network host --restart unless-stopped --init --log-driver local \
-  --env-file /opt/labcheckin-api/api.env \
-  --mount type=bind,source=/opt/labcheckin-api/firebase.json,target=/run/secrets/firebase.json,readonly \
+  --env-file /opt/labcheckin-api/.env \
+  --mount type=bind,source=/opt/labcheckin-api/serviceAccountKey.json,target=/run/secrets/firebase.json,readonly \
   "$image"
 
 sudo docker ps --filter name=labcheckin-api
@@ -172,4 +172,6 @@ curl -fsS https://api.example.com/health
 
 ## CORS
 
-The API and the Nginx configuration above send no CORS allow headers. Native iOS and Android requests and command-line clients can call the HTTPS API without browser CORS enforcement. A separate browser origin, including Expo Web, needs an explicit origin allowlist and preflight handling for requests that send the `Authorization` header. A browser frontend served from the API's origin can call it directly. [Express CORS middleware](https://expressjs.com/en/resources/middleware/cors/) · [React Native networking](https://reactnative.dev/docs/network)
+For Expo Web on a separate origin, set `CORS_ALLOWED_ORIGINS` in `/opt/labcheckin-api/.env` and recreate the running container with the new environment. Use comma-separated HTTP or HTTPS origins with no trailing slash or path. For example, set `CORS_ALLOWED_ORIGINS=http://localhost:8081,https://web.example.com` if both origins serve your app. Leave it unset when every client is native or shares the API origin.
+
+Express handles `OPTIONS` preflight under `/api` for allowlisted origins. It allows `Authorization` and `Content-Type` and exposes the response `Date` header so Expo Web can calculate QR expiry using server time. Keep the Nginx proxy passing these requests and headers through to Express. Firebase bearer authorization still applies to the API routes. [Express CORS reference](https://expressjs.com/en/resources/middleware/cors/)

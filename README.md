@@ -19,6 +19,7 @@ Standalone Express and TypeScript API for LabCheckIn. The foundation initializes
 | `PORT` | `3000` | TCP port from 1 to 65535. |
 | `FIREBASE_PROJECT_ID` | Required | Firebase project used to validate token audience and initialize Firestore. |
 | `GOOGLE_APPLICATION_CREDENTIALS` | ADC discovery | Optional absolute path to a server credential file. |
+| `CORS_ALLOWED_ORIGINS` | Empty | Comma-separated browser origins for Expo Web. [CORS setup](docs/deployment.md#cors) |
 
 ## Routes
 
@@ -28,7 +29,7 @@ See the [Indonesian API documentation](docs/api.md) for request, response, and E
 | --- | --- | --- |
 | `GET /health` | Public | `200` with `{"status":"ok"}`. Reports process liveness only. |
 | `GET /api/v1/auth/me` | `Authorization: Bearer <firebase-id-token>` | `200` with `{"ok":true,"data":{"uid":"<verified-uid>"}}`. |
-| `POST /api/v1/attendance/qr/issue` | Firebase Bearer token for the assistant who owns the session and class | Send `{"sessionId":"<session-id>"}` as JSON. A `200` response contains `sessionId`, `qrPayload`, and `expiresAt`. |
+| `POST /api/v1/attendance/qr/issue` | Firebase Bearer token for the assistant assigned to the class | Send `{"sessionId":"<session-id>"}` as JSON. A `200` response contains `sessionId`, `qrPayload`, and `expiresAt`. |
 | `POST /api/v1/attendance/check-in` | Firebase Bearer token for the student | Checks QR, student eligibility, and location. Records attendance using the session's snapshot of the class's grace period and fine amount. |
 
 Errors return `{"ok":false,"error":{"code":"<code>","message":"<message>"}}`. Authentication failures return `401 UNAUTHENTICATED`; unexpected Firebase Auth verification failures return `503 SERVICE_UNAVAILABLE`.
@@ -39,9 +40,11 @@ QR issuance requires an open session and an active session and class. Requests r
 
 ## Check-in validation status
 
-Check-in validates the request shape, versioned QR payload, student eligibility, session and class state, current digest, and expiry before reaching the location check in the write transaction. The location input check validates coordinate ranges and a finite, nonnegative reported accuracy.
+Check-in validates the QR, student eligibility, and location in the attendance write transaction. The geofence uses the active laboratory referenced by `sessions.labId`. Location readings with `capturedAt` must meet the configured age, clock skew, and accuracy limits. Require the timestamp after all supported clients send it. [Check-in contract](docs/api.md#post-apiv1attendancecheck-in)
 
-Attendance writes require an approved location verifier. The Firestore geotag path and session link, canonical coordinates and radii, and location acceptance rules are still pending. The points in `koordinat_fsm_undip.json` are building-level references and the file supplies no attendance radii.
+## Regression tests
+
+Run `node --test` for the CORS checks. To include the detachment race test, start a local Firestore emulator and set `FIRESTORE_EMULATOR_HOST` to its loopback address and port.
 
 ## Deployment
 

@@ -65,6 +65,8 @@ export async function registerDeviceToken(
   const devices = deviceTokens(firestore);
   const registration = devices.doc(installationKey([uid, installationId]));
   const registrationId = randomUUID();
+  const detachKeyHash = detachKey && installationKey([installationId, detachKey]);
+  const revocation = detachKeyHash ? firestore.collection("deviceTokenRevocations").doc(detachKeyHash) : undefined;
   const locks = firestore.collection("deviceTokenLocks");
   const lockRefs = [
     locks.doc(installationKey(["user", uid])),
@@ -74,7 +76,10 @@ export async function registerDeviceToken(
 
   const registered = await firestore.runTransaction(async (transaction) => {
     // Serialize registrations even when the corresponding queries return no documents.
-    await transaction.getAll(...lockRefs);
+    const [detached] = await transaction.getAll(...(revocation ? [revocation, ...lockRefs] : lockRefs));
+    if (revocation && detached.exists) {
+      throw new ApiError(409, "ATTACHMENT_DETACHED", "This push attachment was detached. Sign in again to register it.");
+    }
     const current = await transaction.get(registration);
     const byInstallation = await transaction.get(devices.where("installationId", "==", installationId));
     const byToken = await transaction.get(devices.where("expoPushToken", "==", expoPushToken));
@@ -109,8 +114,8 @@ export async function registerDeviceToken(
       registrationId,
       createdAt: current.get("createdAt") ?? timestamp,
       updatedAt: timestamp,
-      ...(detachKey ? {
-        detachKeyHash: installationKey([installationId, detachKey]),
+      ...(detachKeyHash ? {
+        detachKeyHash,
         expiresAt: Timestamp.fromMillis(now + REGISTRATION_LEASE_MS),
       } : {}),
     });
@@ -132,12 +137,20 @@ export async function deleteDeviceToken(firestore: Firestore, uid: string, insta
 export async function detachDeviceToken(firestore: Firestore, installationId: string, detachKey: string) {
   const lock = firestore.collection("deviceTokenLocks").doc(installationKey(["installation", installationId]));
   const keyHash = installationKey([installationId, detachKey]);
+  const revocation = firestore.collection("deviceTokenRevocations").doc(keyHash);
   await firestore.runTransaction(async (transaction) => {
-    await transaction.get(lock);
+    const [detached] = await transaction.getAll(revocation, lock);
     const matches = await transaction.get(deviceTokens(firestore).where("installationId", "==", installationId));
-    const registration = matches.docs.find((candidate) => candidate.get("detachKeyHash") === keyHash);
-    if (!registration) return;
-    transaction.delete(registration.ref);
-    transaction.set(lock, { updatedAt: FieldValue.serverTimestamp() });
+    const registrations = matches.docs.filter((candidate) => candidate.get("detachKeyHash") === keyHash);
+    if (detached.exists && !registrations.length) return;
+
+    for (const registration of registrations) transaction.delete(registration.ref);
+    if (!detached.exists) {
+      // Record the detachment even when an in-flight registration has yet to commit.
+      transaction.create(revocation, {
+        expiresAt: Timestamp.fromMillis(detached.readTime.toMillis() + REGISTRATION_LEASE_MS),
+      });
+    }
+    if (registrations.length) transaction.set(lock, { updatedAt: FieldValue.serverTimestamp() });
   });
 }

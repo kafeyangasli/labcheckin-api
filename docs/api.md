@@ -186,7 +186,7 @@ async function terbitkanQr(baseUrl: string, user: User, sessionId: string): Prom
 ## Status integrasi
 
 - Jika respons check-in terputus, cocokkan hasil dengan partisipasi di Firestore sebelum mengirim ulang. `409 ALREADY_CHECKED_IN` berarti presensi sudah tercatat. Validasi QR bersifat baca saja. Permintaan ulang QR aktif mempertahankan token dan masa berlaku.
-- CORS belum dikonfigurasi. Expo Web yang dihosting pada origin berbeda memerlukan konfigurasi CORS. [Dokumentasi CORS Express](https://expressjs.com/en/resources/middleware/cors/)
+- Untuk Expo Web pada origin terpisah, tambahkan origin frontend ke `CORS_ALLOWED_ORIGINS`. Express menangani preflight dan mengekspos header `Date` agar kode browser dapat membacanya. [Konfigurasi CORS](deployment.md#cors)
 
 ### Rekonsiliasi Midtrans Sandbox
 
@@ -205,8 +205,8 @@ Check-in memakai satu dokumen di `sessions/{sessionId}/participations/{studentId
 | Kehadiran sudah tercatat, termasuk pada izin yang ditolak | `409 ALREADY_CHECKED_IN`. |
 | Izin masih menunggu atau disetujui | `409 PARTICIPATION_CONFLICT`. |
 
-### Migrasi penulisan presensi
+### Penulisan presensi dan cutover sesi
 
-Pada `PPK_Mobile_7/firestore.rules`, aturan `allow create` melalui `validParticipation` masih mengizinkan mahasiswa membuat dokumen `kind: "attendance"` secara langsung. Aturan `allow update` pada versi repositori saat ini hanya mengizinkan peninjauan izin oleh asisten. Izin klien untuk menambah stempel presensi pada izin yang ditolak sudah dihapus dari versi tersebut. Status aturan yang diterapkan di Firebase perlu dikonfirmasi sebelum rilis.
+Klien mencatat presensi melalui endpoint check-in. Versi `PPK_Mobile_7/firestore.rules` di repositori hanya mengizinkan praktikan membuat partisipasi `kind: "leave"` dan tidak mengizinkan klien memperbarui partisipasi. Peninjauan izin menggunakan endpoint Express. Verifikasi bahwa rules yang diterapkan di Firebase sesuai sebelum rilis. [Kontrak peninjauan izin](push-notifications.md#api-contract)
 
-Saat migrasi, arahkan penulisan presensi Expo ke API dan batasi pembuatan presensi langsung di Firestore. Jika aturan lama masih diterapkan, batasi juga pembaruan stempel presensi izin ditolak oleh klien. Pertahankan pembuatan izin serta akses baca untuk status mahasiswa, riwayat, dan rekap asisten. Arahkan peninjauan izin ke endpoint API sesuai kontrak migrasi. [Kontrak izin dan notifikasi push](push-notifications.md)
+Rules di repositori masih mengizinkan asisten membuat sesi langsung. Setelah semua klien yang didukung membuat sesi melalui Express, hapus izin pembuatan langsung dan terapkan perubahan rules di Firebase. Pertahankan akses baca yang berwenang, pembuatan izin, serta alur tutup dan arsip sesi. Aktifkan `CHECK_IN_REQUIRE_CAPTURED_AT` setelah semua klien check-in yang didukung mengirim timestamp.
