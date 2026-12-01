@@ -6,6 +6,8 @@ import { ApiError } from "../middleware/errorHandler.ts";
 import { createRateLimiter } from "../middleware/rateLimiter.ts";
 import {
   deleteDeviceToken,
+  detachDeviceToken,
+  isDetachKey,
   isExpoToken,
   isInstallationId,
   registerDeviceToken,
@@ -44,16 +46,26 @@ export function createNotificationRouter(auth: Auth, firestore: Firestore) {
     async (req, res: Response<unknown, AuthLocals>) => {
       const body = getJsonBody(req);
       if (
-        Object.keys(body).length !== 2 ||
+        Object.keys(body).length !== ("detachKey" in body ? 3 : 2) ||
         !isInstallationId(body.installationId) ||
-        !isExpoToken(body.expoPushToken)
+        !isExpoToken(body.expoPushToken) ||
+        (body.detachKey !== undefined && !isDetachKey(body.detachKey))
       ) {
-        throw new ApiError(400, "VALIDATION_ERROR", "Send only a valid installationId and Expo push token.");
+        throw new ApiError(400, "VALIDATION_ERROR", "Send a valid installationId, Expo push token, and optional detachKey.");
       }
-      await registerDeviceToken(firestore, res.locals.uid, body.installationId, body.expoPushToken);
+      await registerDeviceToken(firestore, res.locals.uid, body.installationId, body.expoPushToken, body.detachKey);
       res.set("Cache-Control", "no-store").status(204).end();
     },
   );
+
+  router.post("/device-tokens/detach", ipLimit, parseJson, async (req, res) => {
+    const body = getJsonBody(req);
+    if (Object.keys(body).length !== 2 || !isInstallationId(body.installationId) || !isDetachKey(body.detachKey)) {
+      throw new ApiError(400, "VALIDATION_ERROR", "Send a valid installationId and detachKey.");
+    }
+    await detachDeviceToken(firestore, body.installationId, body.detachKey);
+    res.set("Cache-Control", "no-store").status(204).end();
+  });
 
   router.delete("/device-tokens", ipLimit, requireAuth, deviceLimit, parseJson,
     async (req, res: Response<unknown, AuthLocals>) => {

@@ -59,13 +59,10 @@ export async function decideLeave(
       firestore.collection("memberships").doc(`${classId}_${studentId}`),
     );
     if (!course.exists) throw new ApiError(404, "NOT_FOUND", "Class not found.");
-    if (course.get("assistantId") !== reviewerUid || session.get("assistantId") !== reviewerUid) {
-      throw forbidden;
-    }
+    if (course.get("assistantId") !== reviewerUid) throw forbidden;
     if (!leave.exists || leave.get("kind") !== "leave") {
       throw new ApiError(404, "NOT_FOUND", "Leave request not found.");
     }
-    if (leave.get("assistantId") !== reviewerUid) throw forbidden;
 
     const recipientUid: unknown = leave.get("studentId");
     if (

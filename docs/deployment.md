@@ -2,7 +2,7 @@
 
 This guide uses Docker Engine and Nginx on the same Ubuntu VPS. The container shares the host network and the API binds to `127.0.0.1:3000`. Nginx handles public HTTPS on port 443. Run the commands manually and replace `api.example.com` and `deploy` with your DNS name and SSH user.
 
-The API serves health, Firebase identity, QR issuance, device registration, and leave decisions. The Express process polls Firestore for Expo notification jobs. Student check-in is pending the approved location contract. [Notification hosting and configuration](push-notifications.md#hosting)
+The API serves scheduling, QR and attendance, device registration, leave decisions, and Midtrans Sandbox payments. Run the Express process continuously so it can expand session alerts, process push receipts, and reconcile superseded checkouts. Before rolling out check-in, link existing in-use sessions to their verified laboratory IDs. [API contract](api.md) · [Notification hosting](push-notifications.md#hosting)
 
 ## 1. Prepare the VPS and DNS
 

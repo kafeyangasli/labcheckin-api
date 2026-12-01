@@ -2,6 +2,24 @@ import { isIP } from "node:net";
 
 export class EnvironmentError extends Error {}
 
+export const defaultCheckInLocationPolicy = {
+  requireCapturedAt: false,
+  maxAgeMs: 60_000,
+  maxFutureSkewMs: 10_000,
+  maxAccuracyMeters: 50,
+};
+export type CheckInLocationPolicy = typeof defaultCheckInLocationPolicy;
+
+function readInteger(name: string, fallback: number, minimum: number) {
+  const raw = process.env[name];
+  if (raw === undefined) return fallback;
+  const value = Number(raw);
+  if (!/^\d+$/.test(raw) || !Number.isSafeInteger(value) || value < minimum) {
+    throw new EnvironmentError(`${name} must be an integer of at least ${minimum}.`);
+  }
+  return value;
+}
+
 export function loadEnv() {
   const nodeEnv = process.env.NODE_ENV ?? "development";
   if (nodeEnv !== "development" && nodeEnv !== "production" && nodeEnv !== "test") {
@@ -39,5 +57,15 @@ export function loadEnv() {
     throw new EnvironmentError("EXPO_ACCESS_TOKEN must be a single printable token.");
   }
 
-  return { host, port, projectId, expoAccessToken };
+  const requireCapturedAt = process.env.CHECK_IN_REQUIRE_CAPTURED_AT ?? "false";
+  if (requireCapturedAt !== "true" && requireCapturedAt !== "false") {
+    throw new EnvironmentError("CHECK_IN_REQUIRE_CAPTURED_AT must be true or false.");
+  }
+  const locationPolicy: CheckInLocationPolicy = {
+    requireCapturedAt: requireCapturedAt === "true",
+    maxAgeMs: readInteger("CHECK_IN_MAX_LOCATION_AGE_MS", defaultCheckInLocationPolicy.maxAgeMs, 1),
+    maxFutureSkewMs: readInteger("CHECK_IN_MAX_LOCATION_FUTURE_SKEW_MS", defaultCheckInLocationPolicy.maxFutureSkewMs, 0),
+    maxAccuracyMeters: readInteger("CHECK_IN_MAX_LOCATION_ACCURACY_METERS", defaultCheckInLocationPolicy.maxAccuracyMeters, 1),
+  };
+  return { host, port, projectId, expoAccessToken, locationPolicy };
 }

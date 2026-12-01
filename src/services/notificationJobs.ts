@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { FieldValue, type Firestore, type Timestamp, type Transaction } from "firebase-admin/firestore";
 
 export const NOTIFICATION_JOBS = "notificationJobs";
+export const SESSION_NOTIFICATION_EVENTS = "sessionNotificationEvents";
 
 export type LeaveNotificationType = "leave_approved" | "leave_rejected";
 
@@ -9,6 +10,23 @@ export type SessionNotificationEvent = {
   classId: string;
   sessionTitle: string;
 } & ({ type: "session_opened"; sessionRoom: string } | { type: "schedule_changed" });
+
+export type SessionFanout = {
+  event: SessionNotificationEvent & { sessionId: string };
+  createdAt: Timestamp;
+  cursor: string | null;
+  attempts: number;
+};
+
+export function enqueueSessionNotification(
+  transaction: Transaction, firestore: Firestore, eventId: string, event: SessionFanout["event"],
+) {
+  const timestamp = FieldValue.serverTimestamp();
+  transaction.create(firestore.collection(SESSION_NOTIFICATION_EVENTS).doc(eventId), {
+    event, createdAt: timestamp, updatedAt: timestamp, nextAttemptAt: timestamp,
+    cursor: null, status: "queued", attempts: 0, lastError: null,
+  });
+}
 
 type FineNotificationEvent = { fineId: string } & (
   { type: "fine_created" } | { type: "payment_succeeded" | "payment_failed"; orderId: string }
@@ -60,5 +78,16 @@ export function enqueueFineNotification(
     nextAttemptAt: timestamp,
     createdAt: timestamp,
     updatedAt: timestamp,
+  });
+}
+
+export function enqueueSessionDelivery(
+  transaction: Transaction, firestore: Firestore, eventId: string, fanout: SessionFanout, recipientUid: string,
+) {
+  const jobId = createHash("sha256").update(JSON.stringify([eventId, recipientUid])).digest("hex");
+  const timestamp = FieldValue.serverTimestamp();
+  transaction.create(firestore.collection(NOTIFICATION_JOBS).doc(jobId), {
+    ...fanout.event, recipientUid, createdAt: fanout.createdAt, updatedAt: timestamp, nextAttemptAt: timestamp,
+    status: "queued", attempts: 0, deliveries: null, leaseId: null, lastError: null,
   });
 }

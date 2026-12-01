@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { Expo, type ExpoPushErrorReceipt, type ExpoPushMessage } from "expo-server-sdk";
 import { Agent } from "undici";
 import type { NotificationJob } from "./notificationJobs.ts";
@@ -47,6 +48,9 @@ function pushContent(job: NotificationJob): Pick<ExpoPushMessage, "title" | "bod
   const timestamp = job.createdAt.toMillis();
   if (job.type === "session_opened" || job.type === "schedule_changed") {
     const opened = job.type === "session_opened";
+    const eventType = opened ? "SESSION_OPENED" : "SCHEDULE_CHANGED";
+    const recipientKey = createHash("sha256")
+      .update(JSON.stringify([eventType, job.sessionId, timestamp, job.recipientUid])).digest("hex");
     return {
       title: opened ? "Sesi Praktikum Dibuka" : "Perubahan Jadwal Praktikum",
       body: job.type === "session_opened"
@@ -54,10 +58,11 @@ function pushContent(job: NotificationJob): Pick<ExpoPushMessage, "title" | "bod
         : `Jadwal sesi "${job.sessionTitle}" telah diperbarui.`,
       priority: "high",
       data: {
-        eventType: opened ? "SESSION_OPENED" : "SCHEDULE_CHANGED",
+        eventType,
         sessionId: job.sessionId,
         classId: job.classId,
         timestamp,
+        recipientKey,
       },
     };
   }

@@ -1,4 +1,5 @@
 import { FieldValue, Timestamp, type DocumentSnapshot, type Firestore, type Transaction } from "firebase-admin/firestore";
+import { defaultCheckInLocationPolicy, type CheckInLocationPolicy } from "../config/env.ts";
 import { ApiError } from "../middleware/errorHandler.ts";
 import { isFirestoreDocumentId } from "../utils/documentId.ts";
 import { haversineDistanceMeters, isCoordinates } from "../utils/geo.ts";
@@ -29,13 +30,20 @@ function readCheckInRequest(body: unknown) {
     typeof location.accuracyMeters !== "number" ||
     !Number.isFinite(location.accuracyMeters) ||
     location.accuracyMeters < 0 ||
-    Object.keys(location).length !== 3
+    Object.keys(location).length !== ("capturedAt" in location ? 4 : 3)
   ) {
     throw new ApiError(400, "VALIDATION_ERROR", "Send valid latitude, longitude, and accuracyMeters.");
   }
 
   const { latitude, longitude, accuracyMeters } = location;
-  return { sessionId: body.sessionId, qrPayload: body.qrPayload, location: { latitude, longitude, accuracyMeters } };
+  let capturedAt: number | undefined;
+  if ("capturedAt" in location) {
+    if (typeof location.capturedAt !== "number" || !Number.isSafeInteger(location.capturedAt) || location.capturedAt <= 0) {
+      throw new ApiError(400, "VALIDATION_ERROR", "capturedAt must be a Unix timestamp in milliseconds.");
+    }
+    capturedAt = location.capturedAt;
+  }
+  return { sessionId: body.sessionId, qrPayload: body.qrPayload, location: { latitude, longitude, accuracyMeters, capturedAt } };
 }
 
 async function verifyStudentQr(
@@ -61,9 +69,8 @@ async function verifyStudentQr(
     throw new ApiError(404, "NOT_FOUND", "Session not found.");
   }
   const classId: unknown = session.get("classId");
-  const assistantId: unknown = session.get("assistantId");
-  if (!isFirestoreDocumentId(classId) || !isFirestoreDocumentId(assistantId)) {
-    throw new Error("Session has an invalid class or assistant reference.");
+  if (!isFirestoreDocumentId(classId)) {
+    throw new Error("Session has an invalid class reference.");
   }
 
   const membershipId = `${classId}_${studentUid}`;
@@ -75,8 +82,7 @@ async function verifyStudentQr(
     !membership.exists ||
     membership.get("isActive") !== true ||
     membership.get("studentId") !== studentUid ||
-    membership.get("classId") !== classId ||
-    membership.get("assistantId") !== assistantId
+    membership.get("classId") !== classId
   ) {
     throw new ApiError(403, "NOT_ENROLLED", "An active class membership is required.");
   }
@@ -84,9 +90,6 @@ async function verifyStudentQr(
   const course = await transaction.get(firestore.collection("classes").doc(classId));
   if (!course.exists) {
     throw new ApiError(404, "NOT_FOUND", "Session class not found.");
-  }
-  if (course.get("assistantId") !== assistantId) {
-    throw new Error("Session and class owners do not match.");
   }
   requireOpenSession(session, course);
   await verifyActiveQr(transaction, sessionRef, token);
@@ -236,30 +239,23 @@ type CheckInLocationVerifier = (
   location: ReturnType<typeof readCheckInRequest>["location"],
 ) => Promise<DocumentSnapshot>;
 
-export const verifyCheckInLocation: CheckInLocationVerifier = async (
-  transaction,
-  session,
-  location,
-) => {
-  const room: unknown = session.get("room");
-  if (typeof room !== "string" || !room.trim()) {
+export async function verifyCheckInLocation(
+  transaction: Transaction,
+  session: DocumentSnapshot,
+  location: ReturnType<typeof readCheckInRequest>["location"],
+  policy: CheckInLocationPolicy = defaultCheckInLocationPolicy,
+) {
+  const labId: unknown = session.get("labId");
+  if (!isFirestoreDocumentId(labId) || labId.trim() !== labId) {
     throw new ApiError(503, "SERVICE_UNAVAILABLE", "Session location is not configured.");
   }
 
-  const laboratoryQuery = session.ref.firestore.collection("laboratories")
-    .where("name", "==", room.trim())
-    .where("isActive", "==", true)
-    .limit(2);
-  const laboratories = await transaction.get(laboratoryQuery);
-  if (laboratories.size !== 1) {
-    throw new ApiError(503, "SERVICE_UNAVAILABLE", "Session location is not configured.");
-  }
-
-  const laboratory = laboratories.docs[0];
+  const laboratory = await transaction.get(session.ref.firestore.collection("laboratories").doc(labId));
   const referenceLocation: unknown = laboratory.get("geoPoint");
   const radiusMeters: unknown = laboratory.get("radiusMeters");
 
   if (
+    laboratory.get("isActive") !== true ||
     !isCoordinates(referenceLocation) ||
     typeof radiusMeters !== "number" ||
     !Number.isFinite(radiusMeters) ||
@@ -270,6 +266,15 @@ export const verifyCheckInLocation: CheckInLocationVerifier = async (
       "SERVICE_UNAVAILABLE",
       "Session location is not configured."
     );
+  }
+
+  const { capturedAt, accuracyMeters } = location;
+  const ageMs = capturedAt === undefined ? undefined : session.readTime.toMillis() - capturedAt;
+  if ((ageMs === undefined && policy.requireCapturedAt) ||
+    (ageMs !== undefined && (
+      ageMs > policy.maxAgeMs || ageMs < -policy.maxFutureSkewMs || accuracyMeters > policy.maxAccuracyMeters
+    ))) {
+    throw new ApiError(422, "LOCATION_UNAVAILABLE", "Get a fresh, more accurate device location and try again.");
   }
 
   const distance = haversineDistanceMeters(

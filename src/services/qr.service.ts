@@ -102,10 +102,6 @@ export async function issueQr(firestore: Firestore, assistantUid: string, sessio
     if (!session.exists) {
       throw new ApiError(404, "NOT_FOUND", "Session not found.");
     }
-    if (session.get("assistantId") !== assistantUid) {
-      throw new ApiError(403, "FORBIDDEN", "Only the session owner can issue a QR code.");
-    }
-
     const classId: unknown = session.get("classId");
     if (!isFirestoreDocumentId(classId)) {
       throw new Error("Session has an invalid class reference.");
@@ -115,7 +111,7 @@ export async function issueQr(firestore: Firestore, assistantUid: string, sessio
       throw new ApiError(404, "NOT_FOUND", "Session class not found.");
     }
     if (course.get("assistantId") !== assistantUid) {
-      throw new ApiError(403, "FORBIDDEN", "Only the class owner can issue a QR code.");
+      throw new ApiError(403, "FORBIDDEN", "Only the assigned assistant can issue a QR code.");
     }
     requireOpenSession(session, course);
 

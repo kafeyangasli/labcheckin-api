@@ -2,16 +2,12 @@ import type { Request, Response } from "express";
 import { Timestamp, type Firestore } from "firebase-admin/firestore";
 import type { AuthLocals } from "../middleware/authenticate.ts";
 import { ApiError } from "../middleware/errorHandler.ts";
-import { mutateSession } from "../services/session.service.ts";
+import { checkRoomAvailability, createSession, mutateSession } from "../services/session.service.ts";
 import { isFirestoreDocumentId } from "../utils/documentId.ts";
 
-const scheduleFields = new Set(["title", "room", "timeZone", "startsAt", "endsAt"]);
+const scheduleFields = new Set(["title", "room", "labId", "timeZone", "startsAt", "endsAt"]);
 
-function readRequest(req: Request) {
-  const { sessionId } = req.params;
-  if (!isFirestoreDocumentId(sessionId) || !sessionId.trim()) {
-    throw new ApiError(400, "VALIDATION_ERROR", "Provide a valid session ID.");
-  }
+function readBody(req: Request) {
   if (req.is("application/json") === false) {
     throw new ApiError(415, "UNSUPPORTED_MEDIA_TYPE", "Use Content-Type application/json.");
   }
@@ -19,7 +15,14 @@ function readRequest(req: Request) {
   if (!body || typeof body !== "object" || Array.isArray(body)) {
     throw new ApiError(400, "VALIDATION_ERROR", "Send a JSON object.");
   }
-  return { sessionId, body: body as Record<string, unknown> };
+  return body as Record<string, unknown>;
+}
+
+function readId(value: unknown, field: string) {
+  if (!isFirestoreDocumentId(value) || value.trim() !== value) {
+    throw new ApiError(400, "VALIDATION_ERROR", `Provide a valid ${field}.`);
+  }
+  return value;
 }
 
 function readText(body: Record<string, unknown>, field: string, maxLength: number) {
@@ -45,9 +48,54 @@ function readTimestamp(body: Record<string, unknown>, field: string) {
   return Timestamp.fromDate(date);
 }
 
+function readInterval(body: Record<string, unknown>) {
+  const startsAt = readTimestamp(body, "startsAt");
+  const endsAt = readTimestamp(body, "endsAt");
+  if (!startsAt || !endsAt || startsAt.valueOf() >= endsAt.valueOf()) {
+    throw new ApiError(400, "VALIDATION_ERROR", "Provide a start time and a later end time.");
+  }
+  return { startsAt, endsAt };
+}
+
+export function createRoomAvailabilityController(firestore: Firestore) {
+  return async (req: Request, res: Response<unknown, AuthLocals>) => {
+    const body = readBody(req);
+    const classId = readId(body.classId, "classId");
+    const interval = readInterval(body);
+    const labId = body.labId === undefined ? undefined : readId(body.labId, "labId");
+    const room = readText(body, "room", 200);
+    if (Object.keys(body).length !== 4 || (labId === undefined) === (room === undefined)) {
+      throw new ApiError(400, "VALIDATION_ERROR", "Send classId, startsAt, endsAt, and either labId or room.");
+    }
+    const data = await checkRoomAvailability(firestore, res.locals.uid, classId, { ...interval, labId, room });
+    res.set("Cache-Control", "no-store").status(200).json({ ok: true, data });
+  };
+}
+
+export function createSessionController(firestore: Firestore) {
+  return async (req: Request, res: Response<unknown, AuthLocals>) => {
+    const body = readBody(req);
+    const classId = readId(body.classId, "classId");
+    const labId = readId(body.labId, "labId");
+    const title = readText(body, "title", 200);
+    const timeZone = readText(body, "timeZone", 100);
+    const interval = readInterval(body);
+    if (Object.keys(body).length !== 7 || !title || !timeZone ||
+      typeof body.requestId !== "string" || !/^[A-Za-z0-9_-]{16,128}$/.test(body.requestId)) {
+      throw new ApiError(400, "VALIDATION_ERROR",
+        "Send classId, labId, title, timeZone, startsAt, endsAt, and a 16 to 128 character requestId.");
+    }
+    const data = await createSession(firestore, res.locals.uid, {
+      classId, labId, title, timeZone, ...interval, requestId: body.requestId,
+    });
+    res.set("Cache-Control", "no-store").status(200).json({ ok: true, data });
+  };
+}
+
 export function createOpenSessionController(firestore: Firestore) {
   return async (req: Request, res: Response<unknown, AuthLocals>) => {
-    const { sessionId, body } = readRequest(req);
+    const sessionId = readId(req.params.sessionId, "sessionId");
+    const body = readBody(req);
     if (Object.keys(body).length) {
       throw new ApiError(400, "VALIDATION_ERROR", "Send an empty JSON object to open a session.");
     }
@@ -58,16 +106,18 @@ export function createOpenSessionController(firestore: Firestore) {
 
 export function createUpdateScheduleController(firestore: Firestore) {
   return async (req: Request, res: Response<unknown, AuthLocals>) => {
-    const { sessionId, body } = readRequest(req);
+    const sessionId = readId(req.params.sessionId, "sessionId");
+    const body = readBody(req);
     const keys = Object.keys(body);
     if (!keys.length || keys.some((key) => !scheduleFields.has(key))) {
-      throw new ApiError(400, "VALIDATION_ERROR", "Send one or more of title, room, timeZone, startsAt, or endsAt.");
+      throw new ApiError(400, "VALIDATION_ERROR", "Send one or more of title, room, labId, timeZone, startsAt, or endsAt.");
     }
     const data = await mutateSession(firestore, res.locals.uid, sessionId, {
       action: "schedule",
       patch: {
         title: readText(body, "title", 200),
         room: readText(body, "room", 200),
+        labId: body.labId === undefined ? undefined : readId(body.labId, "labId"),
         timeZone: readText(body, "timeZone", 100),
         startsAt: readTimestamp(body, "startsAt"),
         endsAt: readTimestamp(body, "endsAt"),

@@ -1,13 +1,14 @@
 import express from "express";
 import type { Auth } from "firebase-admin/auth";
 import type { Firestore } from "firebase-admin/firestore";
+import type { CheckInLocationPolicy } from "./config/env.ts";
 import { errorHandler, notFound } from "./middleware/errorHandler.ts";
 import { createRateLimiter } from "./middleware/rateLimiter.ts";
 import { requestLogger } from "./middleware/requestLogger.ts";
 import { createApiRouter } from "./routes/api.routes.ts";
 import { createNotificationRouter } from "./routes/notification.routes.ts";
 
-export function createApp(auth: Auth, firestore: Firestore) {
+export function createApp(auth: Auth, firestore: Firestore, locationPolicy?: CheckInLocationPolicy) {
   const app = express();
   app.disable("x-powered-by");
   app.set("trust proxy", 2);
@@ -39,7 +40,7 @@ export function createApp(auth: Auth, firestore: Firestore) {
     "/api/v1",
     createRateLimiter(),
     express.json({ limit: "16kb", inflate: false }),
-    createApiRouter(auth, firestore),
+    createApiRouter(auth, firestore, locationPolicy),
   );
   app.use("/api", createNotificationRouter(auth, firestore));
   app.use(notFound);

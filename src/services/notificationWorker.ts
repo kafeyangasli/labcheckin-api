@@ -5,6 +5,7 @@ import {
 import { deviceTokens, readDevice, recipientDevices } from "./deviceTokens.service.ts";
 import { createExpoPushService, type PushTarget } from "./expoPush.service.ts";
 import { NOTIFICATION_JOBS, type Delivery, type NotificationJob } from "./notificationJobs.ts";
+import { expandDueSessionNotifications } from "./sessionNotificationFanout.ts";
 
 const POLL_MS = 5_000;
 const LEASE_MS = 120_000;
@@ -305,10 +306,18 @@ export function startNotificationWorker(firestore: Firestore, accessToken?: stri
 
   async function poll() {
     try {
-      const due = await firestore.collection(NOTIFICATION_JOBS)
-        .where("nextAttemptAt", "<=", Timestamp.now()).orderBy("nextAttemptAt").limit(5).get();
-      if (stopped) return;
-      const results = await Promise.allSettled(due.docs.map(({ ref }) => processJob(firestore, ref, expo)));
+      const results = await Promise.allSettled([
+        expandDueSessionNotifications(firestore),
+        (async () => {
+          const due = await firestore.collection(NOTIFICATION_JOBS)
+            .where("nextAttemptAt", "<=", Timestamp.now()).orderBy("nextAttemptAt").limit(5).get();
+          if (stopped) return;
+          const jobs = await Promise.allSettled(due.docs.map(({ ref }) => processJob(firestore, ref, expo)));
+          if (jobs.some(({ status }) => status === "rejected")) {
+            throw new Error("Notification worker could not process one or more jobs.");
+          }
+        })(),
+      ]);
       if (results.some(({ status }) => status === "rejected")) {
         console.error("Notification worker could not process one or more jobs.");
       }

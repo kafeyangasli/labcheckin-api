@@ -33,9 +33,27 @@ Mengembalikan UID pengguna yang sudah terautentikasi. Permintaan hanya memerluka
 {"ok":true,"data":{"uid":"firebase-uid"}}
 ```
 
+### POST /api/v1/sessions/availability
+
+Asisten yang ditugaskan pada kelas aktif dapat memeriksa jadwal dengan bearer Firebase dan `Content-Type: application/json`. Kirim `classId`, `startsAt`, `endsAt`, serta salah satu dari `labId` atau `room`. Gunakan `labId` untuk memilih laboratorium aktif, atau `room` untuk pencocokan nama persis pada data lama. Waktu memakai UTC ISO 8601 dengan milidetik. Sesi yang bersebelahan tidak bertabrakan.
+
+```json
+{"classId":"class123","labId":"lab123","startsAt":"2026-12-02T02:00:00.000Z","endsAt":"2026-12-02T04:00:00.000Z"}
+```
+
+Respons `200` berupa `{"ok":true,"data":{"available":true}}`. Pemeriksaan tidak memesan ruangan. Respons tidak menyertakan detail pemesanan kelas lain.
+
+### POST /api/v1/sessions
+
+Gunakan autentikasi dan format waktu yang sama. Kirim tepat `classId`, `labId`, `title`, `timeZone`, `startsAt`, `endsAt`, dan `requestId`. `requestId` harus terdiri dari 16–128 karakter `A–Z`, `a–z`, `0–9`, `_`, atau `-`. Simpan ID itu bersama permintaan sampai hasilnya diketahui. Ulangi dengan ID dan data yang sama jika respons hilang. Perubahan data memerlukan ID baru.
+
+Respons `200` berupa `{"ok":true,"data":{"sessionId":"<id>"}}`. Ulangan yang cocok mengembalikan ID yang sama. Pemakaian ulang ID untuk data lain atau jadwal yang bertabrakan menghasilkan `409 CONFLICT`. Laboratorium yang hilang atau tidak aktif menghasilkan `409 LAB_UNAVAILABLE`. API mengambil label `room` dari laboratorium, menyalin toleransi dan denda dari kelas, lalu membuat sesi berstatus `not_open` dalam transaksi pemesanan yang sama.
+
+Pembuatan dan pengubahan jadwal melalui Express memakai penguncian ruangan yang sama. Pindahkan semua penulis klien ke endpoint ini sebelum menonaktifkan pembuatan sesi langsung melalui Firestore Rules. Setelah semua klien beralih, persempit juga aturan baca daftar sesi ke kelas yang berhak. [Kontrak ubah jadwal](push-notifications.md#session-alert-endpoints)
+
 ### POST /api/v1/attendance/qr/issue
 
-Menerbitkan QR untuk asisten yang memiliki sesi dan kelas tersebut. Sesi dan kelas harus aktif, dengan status sesi `open`.
+Menerbitkan QR untuk asisten yang saat ini ditugaskan pada kelas. Sesi dan kelas harus aktif, dengan status sesi `open`.
 
 **Permintaan** dengan header `Authorization` dan `Content-Type: application/json`. Isi JSON hanya memuat `sessionId` bertipe `string`, sesuai ID dokumen sesi di Firestore.
 
@@ -53,13 +71,13 @@ Menerbitkan QR untuk asisten yang memiliki sesi dan kelas tersebut. Sesi dan kel
 }
 ```
 
-Ketiga properti respons bertipe `string`. Gunakan nilai `qrPayload` langsung sebagai teks QR. Di dalamnya terdapat versi payload `v`, ID sesi, dan token. `expiresAt` memakai format ISO 8601 dalam UTC. QR berlaku 15 menit dan digantikan saat asisten menerbitkan QR baru. Hindari mencatat `qrPayload` ke log.
+Ketiga properti respons bertipe `string`. Gunakan nilai `qrPayload` langsung sebagai teks QR. Di dalamnya terdapat versi payload `v`, ID sesi, dan token. `expiresAt` memakai format ISO 8601 dalam UTC. Permintaan ulang memakai QR aktif dan waktu kedaluwarsa yang sama selama masih berlaku. QR pengganti berlaku 15 menit. Gunakan header HTTP `Date` pada respons sebagai referensi waktu server untuk tampilan hitung mundur. Hindari mencatat `qrPayload` ke log.
 
 ### POST /api/v1/attendance/qr/validate
 
 Memeriksa QR dan kelayakan mahasiswa dalam satu transaksi baca saja di Firestore. QR harus cocok dengan sesi yang diminta, sesuai dengan token aktif, dan belum kedaluwarsa menurut waktu server Firestore.
 
-API menggunakan UID dari Firebase Auth. Profil pengguna harus memiliki `role` dan `requestedRole` bernilai `student`. Sesi dan kelas harus ada dan aktif, sesi harus berstatus `open`, dan keduanya harus memiliki asisten yang sama. Keanggotaan kelas harus aktif serta cocok dengan UID mahasiswa, kelas, dan asisten sesi.
+API menggunakan UID dari Firebase Auth. Profil pengguna harus memiliki `role` dan `requestedRole` bernilai `student`. Sesi dan kelas harus ada dan aktif, sesi harus berstatus `open`, dan keanggotaan aktif harus cocok dengan UID mahasiswa dan kelas. Perubahan penugasan asisten tidak mengubah keanggotaan mahasiswa.
 
 **Permintaan** dengan header `Authorization` dan `Content-Type: application/json`. Kirim tepat dua properti bertipe `string`. Ambil `sessionId` dari halaman presensi dan kirim teks mentah hasil pemindaian kamera sebagai `qrPayload`.
 
@@ -86,11 +104,15 @@ API menggunakan UID dari Firebase Auth. Profil pengguna harus memiliki `role` da
 {
   "sessionId": "session123",
   "qrPayload": "{\"v\":1,\"sessionId\":\"session123\",\"token\":\"<token-acak>\"}",
-  "location": {"latitude": 0, "longitude": 0, "accuracyMeters": 12.5}
+  "location": {"latitude": 0, "longitude": 0, "accuracyMeters": 12.5, "capturedAt": 1796097600000}
 }
 ```
 
-API mengambil UID mahasiswa dari Firebase Auth, memverifikasi QR dan keanggotaan, lalu memeriksa lokasi perangkat terhadap radius laboratorium. Untuk menentukan keterlambatan dan nominal denda, API menggunakan `gracePeriodMinutes` dan `fineAmount` yang disalin dari kelas saat sesi dibuat. Untuk sesi lama, API menyalin nilai kebijakan yang belum tersimpan dari kelas saat check-in berhasil.
+API mengambil UID mahasiswa dari Firebase Auth, memverifikasi QR dan keanggotaan, lalu memeriksa radius pada `laboratories/{labId}` yang dirujuk oleh `sessions.labId`. Referensi yang hilang atau laboratorium yang tidak aktif menghasilkan `503 SERVICE_UNAVAILABLE`. Tautkan sesi lama yang masih dipakai ke laboratorium yang sudah diverifikasi sebelum rilis. Nama ruang dan laboratorium bawaan kelas tidak dipakai untuk memeriksa lokasi.
+
+`capturedAt` adalah waktu fix lokasi dalam milidetik Unix. Default untuk fix bertimestamp adalah usia maksimum 60 detik, selisih waktu ke depan maksimum 10 detik, dan akurasi maksimum 50 meter. Pembacaan yang melampaui batas menghasilkan `422 LOCATION_UNAVAILABLE`. Bandingkan radius hanya untuk pembacaan yang dapat digunakan. Pembacaan di luar radius menghasilkan `403 OUTSIDE_GEOFENCE`. Selama migrasi, versi lama dapat mengirim tiga field lokasi. Setelah semua klien mengirim `capturedAt`, aktifkan `CHECK_IN_REQUIRE_CAPTURED_AT=true`. Nilai dapat disetel dengan `CHECK_IN_MAX_LOCATION_AGE_MS`, `CHECK_IN_MAX_LOCATION_FUTURE_SKEW_MS`, dan `CHECK_IN_MAX_LOCATION_ACCURACY_METERS`.
+
+Untuk menentukan keterlambatan dan nominal denda, API memakai `gracePeriodMinutes` dan `fineAmount` yang disalin dari kelas saat sesi dibuat. Untuk sesi lama, API menyalin nilai kebijakan yang belum tersimpan dari kelas saat check-in berhasil.
 
 **Respons `200 OK`** dengan header `Cache-Control: no-store`. API menyimpan waktu check-in berdasarkan waktu Firestore dan mengembalikan `checkedInAt` dalam format ISO 8601 UTC.
 
@@ -119,16 +141,16 @@ Gunakan status HTTP dan `error.code` untuk menentukan tindakan di aplikasi.
 | 400 | `QR_SESSION_MISMATCH` | QR berasal dari sesi lain. |
 | 401 | `UNAUTHENTICATED` | ID token tidak dikirim atau ditolak. |
 | 403 | `FORBIDDEN` | Pengguna tidak berwenang menerbitkan QR atau profilnya tidak memenuhi syarat sebagai mahasiswa untuk validasi QR. |
-| 403 | `NOT_ENROLLED` | Keanggotaan kelas tidak ditemukan, tidak aktif, atau tidak cocok dengan UID mahasiswa, kelas, atau asisten sesi. |
+| 403 | `NOT_ENROLLED`, `OUTSIDE_GEOFENCE` | Keanggotaan mahasiswa tidak cocok atau tidak aktif, atau lokasi di luar radius. |
 | 404 | `NOT_FOUND` | Rute, sesi, atau kelas tidak ditemukan. |
 | 409 | `SESSION_NOT_OPEN`, `SESSION_CLOSED` | Sesi belum dibuka atau sudah ditutup. |
-| 409 | `SESSION_ARCHIVED`, `CLASS_ARCHIVED` | Sesi atau kelas tidak aktif. |
+| 409 | `SESSION_ARCHIVED`, `CLASS_ARCHIVED`, `LAB_UNAVAILABLE`, `CONFLICT` | Sesi, kelas, atau laboratorium tidak aktif, atau jadwal maupun ID permintaan pembuatan bertabrakan. |
 | 410 | `QR_EXPIRED` | Masa berlaku QR telah habis. |
 | 413 | `PAYLOAD_TOO_LARGE` | Isi JSON melebihi 16 KiB. |
 | 415 | `UNSUPPORTED_MEDIA_TYPE`, `UNSUPPORTED_ENCODING` | Tipe konten atau encoding tidak didukung. |
-| 422 | `LOCATION_UNAVAILABLE` | Lokasi perangkat wajib disertakan untuk check-in. |
+| 422 | `LOCATION_UNAVAILABLE` | Lokasi perangkat hilang atau perlu diambil ulang. |
 | 429 | `RATE_LIMITED` | Batas permintaan tercapai. Periksa header `Retry-After`. |
-| 500 | `INTERNAL_ERROR` | Terjadi galat pada server, misalnya data asisten sesi dan kelas tidak konsisten. |
+| 500 | `INTERNAL_ERROR` | Terjadi galat pada server. |
 | 503 | `SERVICE_UNAVAILABLE` | Verifikasi Firebase Auth tidak tersedia, atau konfigurasi lokasi, waktu mulai, atau kebijakan keterlambatan/denda belum valid. |
 
 Rute `/api/v1` dibatasi 120 permintaan per menit per IP yang dilihat API.
@@ -163,8 +185,14 @@ async function terbitkanQr(baseUrl: string, user: User, sessionId: string): Prom
 
 ## Status integrasi
 
-- Verifikasi lokasi menunggu skema Firestore dan tautan lokasi pada sesi, koordinat dan radius resmi, aturan batas radius, ambang akurasi, batas usia pembacaan GPS, perlakuan geotag yang hilang atau dinonaktifkan, dan kebijakan lokasi tiruan untuk platform yang mendukungnya.
+- Jika respons check-in terputus, cocokkan hasil dengan partisipasi di Firestore sebelum mengirim ulang. `409 ALREADY_CHECKED_IN` berarti presensi sudah tercatat. Validasi QR bersifat baca saja. Permintaan ulang QR aktif mempertahankan token dan masa berlaku.
 - CORS belum dikonfigurasi. Expo Web yang dihosting pada origin berbeda memerlukan konfigurasi CORS. [Dokumentasi CORS Express](https://expressjs.com/en/resources/middleware/cors/)
+
+### Rekonsiliasi Midtrans Sandbox
+
+Snap dapat menerima percobaan lain dengan order yang sama setelah satu metode ditolak. API memakai kembali checkout yang masih berlaku dan menahan penerbitan order pengganti sampai Midtrans mengonfirmasi kedaluwarsa transaksi atau penutupan halaman Snap beserta status transaksi yang sesuai. Status Core API `404` bisa terjadi sebelum pengguna memilih metode. Dalam kondisi itu API hanya dapat menerbitkan ulang Snap dengan order pending yang sama. Selama status order lama belum jelas, checkout mengembalikan `409 PAYMENT_PENDING`. [Percobaan pembayaran Snap](https://docs.midtrans.com/docs/snap-advanced-feature) · [Kedaluwarsa Snap](https://docs.midtrans.com/reference/expire-a-snap-session)
+
+Untuk data lama, order sebelumnya yang belum dikonfirmasi juga menahan checkout. Jika order lama melunasi denda, API menjadwalkan rekonsiliasi order aktif yang tergantikan dan menandai denda dengan `paymentReconciliationRequired`. Pekerja memeriksa status terbaru, menutup halaman Snap dan meminta kedaluwarsa transaksi yang masih menunggu jika diperlukan, lalu memverifikasi kembali status dari Midtrans. Pertahankan indeks satu field `paymentTransactions.reconcileAfter`. Setelah delapan percobaan tanpa kepastian, order ditandai `reconciliationStatus: "manual_review"`. Jika kedua order terverifikasi sukses, order kedua menyimpan `duplicateSettlementOf` dan denda tetap menunjuk ke order sukses yang pertama tercatat. Tim keuangan menangani pengembalian dana berdasarkan catatan Midtrans. [Cancel a Snap Session](https://docs.midtrans.com/reference/cancel-a-snap-session) · [Expire Transaction](https://docs.midtrans.com/reference/expire-transaction)
 
 ### Kebijakan partisipasi untuk check-in
 

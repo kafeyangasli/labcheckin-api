@@ -1,12 +1,17 @@
 import { createHash, randomUUID } from "node:crypto";
 import { Expo } from "expo-server-sdk";
-import { FieldValue, type DocumentSnapshot, type Firestore } from "firebase-admin/firestore";
+import { FieldValue, Timestamp, type DocumentSnapshot, type Firestore } from "firebase-admin/firestore";
 import { ApiError } from "../middleware/errorHandler.ts";
 
 export const MAX_DEVICES_PER_USER = 10;
+const REGISTRATION_LEASE_MS = 7 * 24 * 60 * 60_000;
 
 export function isInstallationId(value: unknown): value is string {
   return typeof value === "string" && value === value.trim() && /^[A-Za-z0-9_-]{16,128}$/.test(value);
+}
+
+export function isDetachKey(value: unknown): value is string {
+  return typeof value === "string" && /^[A-Za-z0-9_-]{43}$/.test(value);
 }
 
 export function isExpoToken(value: unknown): value is string {
@@ -30,6 +35,11 @@ export function recipientDevices(firestore: Firestore, uid: string) {
   return deviceTokens(firestore).where("userId", "==", uid).limit(MAX_DEVICES_PER_USER);
 }
 
+function expired(snapshot: DocumentSnapshot, now: number) {
+  const expiresAt: unknown = snapshot.get("expiresAt");
+  return expiresAt instanceof Timestamp && expiresAt.toMillis() <= now;
+}
+
 export function readDevice(snapshot: DocumentSnapshot, recipientUid: string) {
   const { userId, installationId, expoPushToken, registrationId } = snapshot.data() ?? {};
   if (
@@ -37,7 +47,8 @@ export function readDevice(snapshot: DocumentSnapshot, recipientUid: string) {
     !isInstallationId(installationId) ||
     snapshot.id !== installationKey([userId, installationId]) ||
     !isExpoToken(expoPushToken) ||
-    typeof registrationId !== "string"
+    typeof registrationId !== "string" ||
+    expired(snapshot, snapshot.readTime.toMillis())
   ) {
     return null;
   }
@@ -49,6 +60,7 @@ export async function registerDeviceToken(
   uid: string,
   installationId: string,
   expoPushToken: string,
+  detachKey?: string,
 ) {
   const devices = deviceTokens(firestore);
   const registration = devices.doc(installationKey([uid, installationId]));
@@ -74,6 +86,10 @@ export async function registerDeviceToken(
       [...byInstallation.docs, ...byToken.docs].map((snapshot) => [snapshot.id, snapshot.ref]),
     );
     replaced.delete(registration.id);
+    const now = current.readTime.toMillis();
+    for (const device of otherDevices.docs) {
+      if (device.id !== registration.id && expired(device, now)) replaced.set(device.id, device.ref);
+    }
     const kept = otherDevices.docs.filter((snapshot) =>
       snapshot.id !== registration.id && !replaced.has(snapshot.id),
     );
@@ -93,6 +109,10 @@ export async function registerDeviceToken(
       registrationId,
       createdAt: current.get("createdAt") ?? timestamp,
       updatedAt: timestamp,
+      ...(detachKey ? {
+        detachKeyHash: installationKey([installationId, detachKey]),
+        expiresAt: Timestamp.fromMillis(now + REGISTRATION_LEASE_MS),
+      } : {}),
     });
     return true;
   });
@@ -102,5 +122,22 @@ export async function registerDeviceToken(
 }
 
 export async function deleteDeviceToken(firestore: Firestore, uid: string, installationId: string) {
-  await deviceTokens(firestore).doc(installationKey([uid, installationId])).delete();
+  const registration = deviceTokens(firestore).doc(installationKey([uid, installationId]));
+  await firestore.runTransaction(async (transaction) => {
+    const current = await transaction.get(registration);
+    if (current.exists && !current.get("detachKeyHash")) transaction.delete(registration);
+  });
+}
+
+export async function detachDeviceToken(firestore: Firestore, installationId: string, detachKey: string) {
+  const lock = firestore.collection("deviceTokenLocks").doc(installationKey(["installation", installationId]));
+  const keyHash = installationKey([installationId, detachKey]);
+  await firestore.runTransaction(async (transaction) => {
+    await transaction.get(lock);
+    const matches = await transaction.get(deviceTokens(firestore).where("installationId", "==", installationId));
+    const registration = matches.docs.find((candidate) => candidate.get("detachKeyHash") === keyHash);
+    if (!registration) return;
+    transaction.delete(registration.ref);
+    transaction.set(lock, { updatedAt: FieldValue.serverTimestamp() });
+  });
 }

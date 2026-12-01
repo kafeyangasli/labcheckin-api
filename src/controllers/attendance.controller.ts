@@ -1,5 +1,6 @@
 import type { Request, Response } from "express";
 import type { Firestore } from "firebase-admin/firestore";
+import type { CheckInLocationPolicy } from "../config/env.ts";
 import type { AuthLocals } from "../middleware/authenticate.ts";
 import { ApiError } from "../middleware/errorHandler.ts";
 import { checkIn, validateQrForStudent, verifyCheckInLocation } from "../services/attendance.service.ts";
@@ -56,13 +57,14 @@ export function createValidateQrController(firestore: Firestore) {
   };
 }
 
-export function createCheckInController(firestore: Firestore) {
+export function createCheckInController(firestore: Firestore, locationPolicy?: CheckInLocationPolicy) {
   return async (req: Request, res: Response<unknown, AuthLocals>) => {
     if (req.is("application/json") === false) {
       throw new ApiError(415, "UNSUPPORTED_MEDIA_TYPE", "Use Content-Type application/json.");
     }
 
-    const data = await checkIn(firestore, res.locals.uid, req.body, verifyCheckInLocation);
+    const data = await checkIn(firestore, res.locals.uid, req.body,
+      (transaction, session, location) => verifyCheckInLocation(transaction, session, location, locationPolicy));
     res.set("Cache-Control", "no-store").status(200).json({ ok: true, data });
   };
 }

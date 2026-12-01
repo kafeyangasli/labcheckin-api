@@ -94,15 +94,26 @@ export async function createSnapCheckout(orderId: string, amount: number) {
   return { snapToken: token, redirectUrl };
 }
 
+export async function closeSnapCheckout(token: string) {
+  const { ok, data } = await requestMidtrans(
+    `${SNAP_ORIGIN}/snap/v1/transactions/${encodeURIComponent(token)}/cancel`, {},
+  );
+  return (ok && typeof data.canceled_at === "string") ||
+    (Array.isArray(data.error_messages) && data.error_messages.includes("token already canceled"));
+}
+
+export async function expireMidtransPayment(orderId: string) {
+  await requestMidtrans(`${STATUS_ORIGIN}/v2/${encodeURIComponent(orderId)}/expire`, {});
+}
+
 function mapStatus(transactionStatus: string, fraudStatus: unknown): PaymentStatus | null {
   switch (transactionStatus) {
     case "settlement":
     case "capture":
-      if (fraudStatus === "deny") return "failed";
       return fraudStatus == null || fraudStatus === "accept" ? "success" : "pending";
     case "pending":
-      return fraudStatus === "deny" ? "failed" : "pending";
     case "deny":
+      return "pending";
     case "cancel":
     case "expire":
       return "failed";
@@ -134,6 +145,10 @@ export async function readMidtransStatus(orderId: string, expectedAmount: number
   const paidAt = data.transaction_status === "capture" ? data.transaction_time : data.settlement_time;
   return {
     status,
+    transactionStatus: data.transaction_status,
+    canRetrySnap: data.transaction_status === "deny" || (
+      (data.transaction_status === "pending" || data.transaction_status === "capture") && data.fraud_status === "deny"
+    ),
     providerId: isProviderTransactionId(data.transaction_id) ? data.transaction_id : null,
     paidAtMillis: status === "success" ? parsePaymentTime(paidAt) : null,
   };

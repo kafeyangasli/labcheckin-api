@@ -2,24 +2,31 @@ import { createHash } from "node:crypto";
 import { FieldValue, Timestamp, type DocumentSnapshot, type Firestore, type Transaction } from "firebase-admin/firestore";
 import { ApiError } from "../middleware/errorHandler.ts";
 import { isFirestoreDocumentId } from "../utils/documentId.ts";
-import { NOTIFICATION_JOBS, type SessionNotificationEvent } from "./notificationJobs.ts";
+import { enqueueSessionNotification, type SessionNotificationEvent } from "./notificationJobs.ts";
 
-type Schedule = { title: string; room: string; timeZone: string; startsAt: Timestamp; endsAt: Timestamp };
+type Interval = { startsAt: Timestamp; endsAt: Timestamp };
+type Booking = Interval & { room: string; labId?: string };
+type Schedule = Booking & { title: string; timeZone: string };
+type SessionCreation = Interval & { classId: string; labId: string; title: string; timeZone: string; requestId: string };
 type SessionMutation = { action: "open" } | { action: "schedule"; patch: Partial<Schedule> };
+
+function hashKey(parts: unknown[]) {
+  return createHash("sha256").update(JSON.stringify(parts)).digest("hex");
+}
 
 function validText(value: string, maxLength: number) {
   return value.trim().length > 0 && value.length <= maxLength;
 }
 
 function readSchedule(session: DocumentSnapshot): Schedule {
-  const { title, room, timeZone, startsAt, endsAt } = session.data() ?? {};
+  const { title, room, labId, timeZone, startsAt, endsAt } = session.data() ?? {};
   if (
     typeof title !== "string" || typeof room !== "string" || typeof timeZone !== "string" ||
     !(startsAt instanceof Timestamp) || !(endsAt instanceof Timestamp)
   ) {
     throw new Error("Session has invalid schedule data.");
   }
-  return { title, room, timeZone, startsAt, endsAt };
+  return { title, room, timeZone, startsAt, endsAt, ...(isFirestoreDocumentId(labId) ? { labId } : {}) };
 }
 
 function sessionResult(
@@ -35,58 +42,125 @@ function sessionResult(
   };
 }
 
-async function requireAvailableRoom(
-  firestore: Firestore, transaction: Transaction, sessionId: string, schedule: Schedule,
-) {
-  const candidates = await transaction.get(firestore.collection("sessions")
-    .where("room", "==", schedule.room).where("isArchived", "==", false).select("startsAt", "endsAt"));
+async function readLabName(firestore: Firestore, transaction: Transaction, labId: string) {
+  const lab = await transaction.get(firestore.collection("laboratories").doc(labId));
+  const room: unknown = lab.get("name");
+  if (lab.get("isActive") !== true || typeof room !== "string" || !validText(room, 200)) {
+    throw new ApiError(409, "LAB_UNAVAILABLE", "Select an active laboratory.");
+  }
+  return room;
+}
 
-  const overlaps = candidates.docs.some((candidate) => {
-    if (candidate.id === sessionId) return false;
+async function hasRoomConflict(
+  firestore: Firestore, transaction: Transaction, booking: Booking, excludedSessionId?: string,
+) {
+  const activeSessions = firestore.collection("sessions")
+    .where("isArchived", "==", false).select("startsAt", "endsAt", "labId");
+  const queries = [activeSessions.where("room", "==", booking.room)];
+  if (booking.labId) queries.push(activeSessions.where("labId", "==", booking.labId));
+  const candidates = await Promise.all(queries.map((query) => transaction.get(query)));
+
+  return candidates.some(({ docs }, queryIndex) => docs.some((candidate) => {
+    if (candidate.id === excludedSessionId) return false;
+    const candidateLabId: unknown = candidate.get("labId");
+    // A name match bridges legacy bookings. Linked bookings use the stable lab ID.
+    if (queryIndex === 0 && booking.labId && isFirestoreDocumentId(candidateLabId)) return false;
     const startsAt: unknown = candidate.get("startsAt");
     const endsAt: unknown = candidate.get("endsAt");
     return startsAt instanceof Timestamp && endsAt instanceof Timestamp &&
-      schedule.startsAt.valueOf() < endsAt.valueOf() && startsAt.valueOf() < schedule.endsAt.valueOf();
-  });
-  if (overlaps) throw new ApiError(409, "CONFLICT", "The room is already scheduled during that time.");
+      booking.startsAt.valueOf() < endsAt.valueOf() && startsAt.valueOf() < booking.endsAt.valueOf();
+  }));
 }
 
-async function readRecipients(firestore: Firestore, transaction: Transaction, classId: string, assistantId: string) {
-  const memberships = await transaction.get(firestore.collection("memberships")
-    .where("classId", "==", classId).where("isActive", "==", true).select("studentId", "assistantId"));
-  const studentIds = new Set<string>();
-  for (const membership of memberships.docs) {
-    const studentId: unknown = membership.get("studentId");
-    if (isFirestoreDocumentId(studentId) && membership.id === `${classId}_${studentId}` &&
-      membership.get("assistantId") === assistantId) {
-      studentIds.add(studentId);
-    }
+async function requireAvailableRoom(
+  firestore: Firestore, transaction: Transaction, booking: Booking, excludedSessionId?: string,
+) {
+  const locks = firestore.collection("roomBookingLocks");
+  const lockRefs = [locks.doc(hashKey(["room", booking.room]))];
+  if (booking.labId) lockRefs.push(locks.doc(hashKey(["lab", booking.labId])));
+  // Coordinate writers even when there are no matching bookings yet.
+  await transaction.getAll(...lockRefs);
+  if (await hasRoomConflict(firestore, transaction, booking, excludedSessionId)) {
+    throw new ApiError(409, "CONFLICT", "The room is already scheduled during that time.");
   }
-  if (!studentIds.size) return [];
+  return lockRefs;
+}
 
-  const users = firestore.collection("users");
-  const profiles = await transaction.getAll(...[...studentIds].map((uid) => users.doc(uid)));
-  return profiles.filter((profile) =>
-    profile.get("role") === "student" && profile.get("requestedRole") === "student",
-  ).map(({ id }) => id);
+async function readAssignedClass(firestore: Firestore, transaction: Transaction, uid: string, classId: string) {
+  const forbidden = new ApiError(403, "FORBIDDEN", "Only the assigned assistant can schedule sessions for this class.");
+  if (!isFirestoreDocumentId(uid)) throw forbidden;
+  const [profile, course] = await transaction.getAll(
+    firestore.collection("users").doc(uid), firestore.collection("classes").doc(classId),
+  );
+  if (profile.get("role") !== "assistant" || course.get("assistantId") !== uid) throw forbidden;
+  if (course.get("isArchived") !== false) throw new ApiError(409, "CLASS_ARCHIVED", "The class is inactive.");
+  return course;
+}
+
+export async function checkRoomAvailability(
+  firestore: Firestore, assistantUid: string, classId: string, input: Interval & { labId?: string; room?: string },
+) {
+  return firestore.runTransaction(async (transaction) => {
+    await readAssignedClass(firestore, transaction, assistantUid, classId);
+    const room = input.labId ? await readLabName(firestore, transaction, input.labId) : input.room;
+    if (!room) throw new ApiError(400, "VALIDATION_ERROR", "Provide a laboratory or room.");
+    const available = !await hasRoomConflict(firestore, transaction, { ...input, room });
+    return { available };
+  }, { readOnly: true });
+}
+
+export async function createSession(firestore: Firestore, assistantUid: string, input: SessionCreation) {
+  const { classId, labId, title, timeZone, startsAt, endsAt, requestId } = input;
+  const sessionId = hashKey([assistantUid, requestId]);
+  const creationRequestHash = hashKey([classId, labId, title, timeZone, startsAt.toMillis(), endsAt.toMillis()]);
+  const sessionRef = firestore.collection("sessions").doc(sessionId);
+
+  return firestore.runTransaction(async (transaction) => {
+    const course = await readAssignedClass(firestore, transaction, assistantUid, classId);
+    const session = await transaction.get(sessionRef);
+    if (session.exists) {
+      if (session.get("assistantId") !== assistantUid || session.get("creationRequestHash") !== creationRequestHash) {
+        throw new ApiError(409, "CONFLICT", "The requestId was already used for another session.");
+      }
+      return { sessionId };
+    }
+    if (startsAt.valueOf() < session.readTime.valueOf()) {
+      throw new ApiError(400, "VALIDATION_ERROR", "The start time cannot be in the past.");
+    }
+    const gracePeriodMinutes: unknown = course.get("gracePeriodMinutes");
+    const fineAmount: unknown = course.get("fineAmount");
+    if (typeof gracePeriodMinutes !== "number" || !Number.isSafeInteger(gracePeriodMinutes) || gracePeriodMinutes < 0 ||
+      typeof fineAmount !== "number" || !Number.isSafeInteger(fineAmount) || fineAmount <= 0) {
+      throw new ApiError(400, "VALIDATION_ERROR", "The class must have a valid attendance policy.");
+    }
+    const room = await readLabName(firestore, transaction, labId);
+    const lockRefs = await requireAvailableRoom(firestore, transaction, { room, labId, startsAt, endsAt });
+    const timestamp = FieldValue.serverTimestamp();
+    for (const lock of lockRefs) transaction.set(lock, { updatedAt: timestamp });
+    transaction.create(sessionRef, {
+      classId, assistantId: assistantUid, labId, room, title, timeZone, startsAt, endsAt,
+      gracePeriodMinutes, fineAmount, creationRequestHash,
+      status: "not_open", isArchived: false, openedAt: null, closedAt: null,
+      createdAt: timestamp, updatedAt: timestamp,
+    });
+    return { sessionId };
+  });
 }
 
 export async function mutateSession(
   firestore: Firestore, assistantUid: string, sessionId: string, mutation: SessionMutation,
 ) {
-  const forbidden = new ApiError(403, "FORBIDDEN", "Only the assistant who owns the session and class can manage it.");
+  const forbidden = new ApiError(403, "FORBIDDEN", "Only the assistant assigned to the class can manage its sessions.");
   if (!isFirestoreDocumentId(assistantUid)) throw forbidden;
 
   const profileRef = firestore.collection("users").doc(assistantUid);
   const sessionRef = firestore.collection("sessions").doc(sessionId);
-  const jobs = firestore.collection(NOTIFICATION_JOBS);
 
   return firestore.runTransaction(async (transaction) => {
     const [profile, session] = await transaction.getAll(profileRef, sessionRef);
     if (profile.get("role") !== "assistant") throw forbidden;
     const { updateTime, readTime } = session;
     if (!updateTime) throw new ApiError(404, "NOT_FOUND", "Session not found.");
-    if (session.get("assistantId") !== assistantUid) throw forbidden;
 
     const classId: unknown = session.get("classId");
     if (!isFirestoreDocumentId(classId)) throw new Error("Session has an invalid class reference.");
@@ -101,15 +175,22 @@ export async function mutateSession(
 
     const current = readSchedule(session);
     let schedule = current;
+    let lockRefs: Awaited<ReturnType<typeof requireAvailableRoom>> = [];
     if (mutation.action === "open") {
       if (readTime.valueOf() < current.startsAt.valueOf()) {
         throw new ApiError(409, "NOT_STARTED", "The session cannot be opened before its scheduled start.");
       }
     } else {
       const { patch } = mutation;
+      const labId = patch.labId ?? current.labId;
+      const room = patch.labId ? await readLabName(firestore, transaction, patch.labId) : patch.room ?? current.room;
+      if (patch.room && patch.room !== room || current.labId && !patch.labId && room !== current.room) {
+        throw new ApiError(400, "VALIDATION_ERROR", "To change a linked room, provide its labId and omit the room label.");
+      }
       schedule = {
         title: patch.title ?? current.title,
-        room: patch.room ?? current.room,
+        room,
+        ...(labId ? { labId } : {}),
         timeZone: patch.timeZone ?? current.timeZone,
         startsAt: patch.startsAt ?? current.startsAt,
         endsAt: patch.endsAt ?? current.endsAt,
@@ -121,7 +202,8 @@ export async function mutateSession(
         throw new ApiError(400, "VALIDATION_ERROR", "The end time must be after the start time.");
       }
       if (
-        schedule.title === current.title && schedule.room === current.room && schedule.timeZone === current.timeZone &&
+        schedule.title === current.title && schedule.room === current.room && schedule.labId === current.labId &&
+        schedule.timeZone === current.timeZone &&
         schedule.startsAt.isEqual(current.startsAt) && schedule.endsAt.isEqual(current.endsAt)
       ) {
         return sessionResult(sessionId, classId, "not_open", current, false, 0);
@@ -129,11 +211,11 @@ export async function mutateSession(
       if (patch.startsAt && patch.startsAt.valueOf() < readTime.valueOf()) {
         throw new ApiError(400, "VALIDATION_ERROR", "The start time cannot be in the past.");
       }
-      await requireAvailableRoom(firestore, transaction, sessionId, schedule);
+      lockRefs = await requireAvailableRoom(firestore, transaction, schedule, sessionId);
     }
 
-    const recipients = await readRecipients(firestore, transaction, classId, assistantUid);
     const timestamp = FieldValue.serverTimestamp();
+    for (const lock of lockRefs) transaction.set(lock, { updatedAt: timestamp });
     const status = mutation.action === "open" ? "open" : "not_open";
     const details = { classId, sessionTitle: schedule.title };
     const event: SessionNotificationEvent = mutation.action === "open"
@@ -143,25 +225,10 @@ export async function mutateSession(
     transaction.update(sessionRef, mutation.action === "open"
       ? { status, openedAt: timestamp, updatedAt: timestamp }
       : { ...schedule, updatedAt: timestamp });
-    for (const recipientUid of recipients) {
-      // A different committed schedule edit has a different source document version.
-      const eventKey = [event.type, sessionRef.path, updateTime.seconds, updateTime.nanoseconds, recipientUid];
-      const jobId = createHash("sha256").update(JSON.stringify(eventKey)).digest("hex");
-      transaction.create(jobs.doc(jobId), {
-        ...event,
-        recipientUid,
-        sessionId,
-        status: "queued",
-        attempts: 0,
-        deliveries: null,
-        leaseId: null,
-        lastError: null,
-        nextAttemptAt: timestamp,
-        createdAt: timestamp,
-        updatedAt: timestamp,
-      });
-    }
+    // A different committed schedule edit has a different source document version.
+    const eventId = hashKey([event.type, sessionRef.path, updateTime.seconds, updateTime.nanoseconds]);
+    enqueueSessionNotification(transaction, firestore, eventId, { ...event, sessionId });
 
-    return sessionResult(sessionId, classId, status, schedule, true, recipients.length);
+    return sessionResult(sessionId, classId, status, schedule, true, 1);
   });
 }
