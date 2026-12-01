@@ -269,12 +269,19 @@ export async function verifyCheckInLocation(
   }
 
   const { capturedAt, accuracyMeters } = location;
-  const ageMs = capturedAt === undefined ? undefined : session.readTime.toMillis() - capturedAt;
-  if ((ageMs === undefined && policy.requireCapturedAt) ||
-    (ageMs !== undefined && (
-      ageMs > policy.maxAgeMs || ageMs < -policy.maxFutureSkewMs || accuracyMeters > policy.maxAccuracyMeters
-    ))) {
-    throw new ApiError(422, "LOCATION_UNAVAILABLE", "Get a fresh, more accurate device location and try again.");
+  if (capturedAt !== undefined) {
+    const ageMs = session.readTime.toMillis() - capturedAt;
+    if (ageMs > policy.maxAgeMs) {
+      throw new ApiError(422, "LOCATION_UNAVAILABLE", "The device location is too old. Get a fresh location and try again.");
+    }
+    if (ageMs < -policy.maxFutureSkewMs) {
+      throw new ApiError(422, "LOCATION_UNAVAILABLE", "The device location timestamp is ahead of server time. Check the device clock and try again.");
+    }
+    if (accuracyMeters > policy.maxAccuracyMeters) {
+      throw new ApiError(422, "LOCATION_UNAVAILABLE", "The device location is not accurate enough. Enable precise location and try again.");
+    }
+  } else if (policy.requireCapturedAt) {
+    throw new ApiError(422, "LOCATION_UNAVAILABLE", "A device location timestamp is required.");
   }
 
   const distance = haversineDistanceMeters(
