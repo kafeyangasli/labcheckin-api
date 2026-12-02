@@ -1,4 +1,5 @@
 import express from "express";
+import path from "node:path";
 import type { Auth } from "firebase-admin/auth";
 import type { Firestore } from "firebase-admin/firestore";
 import type { CheckInLocationPolicy } from "./config/env.ts";
@@ -21,23 +22,12 @@ export function createApp(
     res.set("Cache-Control", "no-store").json({ status: "ok" });
   });
 
-  app.get("/payment-return.html", (_req, res) => {
-    res.set("Cache-Control", "no-store").type("html").send(`<!doctype html>
-  <html lang="id">
-  <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>LabCheckIn</title>
-  </head>
-  <body>
-    <main>
-      <h1>LabCheckIn</h1>
-      <p>Kembali ke aplikasi untuk melihat status pembayaran.</p>
-      <a href="myapp://payments">Kembali ke LabCheckIn</a>
-    </main>
-  </body>
-  </html>`);
-  });
+app.get("/payment-return.html", (_req, res) => {
+  res.set("Cache-Control", "no-store");
+  res.sendFile(
+    path.resolve("public", "payment-return.html")
+  );
+});
 
   app.use("/api", createApiCors(corsAllowedOrigins));
   app.use(
