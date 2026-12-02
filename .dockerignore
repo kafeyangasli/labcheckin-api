@@ -6,6 +6,8 @@
 !tsconfig.json
 !src/
 !src/**
+!public/
+!public/payment-return.html
 
 src/**/.env
 src/**/.env.*
