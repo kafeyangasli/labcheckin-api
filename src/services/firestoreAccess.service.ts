@@ -20,6 +20,13 @@ export async function deleteUnreferencedLaboratory(firestore: Firestore, uid: st
     if (references.some((snapshot) => !snapshot.empty)) {
       throw new ApiError(409, "CONFLICT", "Laboratorium masih digunakan oleh kelas, sesi, atau riwayat pembayaran.");
     }
+
+    const pendingRequests = await transaction.get(firestore.collection("sessionScheduleRequests")
+      .where("proposedSchedule.labId", "==", labId)
+      .where("status", "==", "pending"));
+    for (const request of pendingRequests.docs) {
+      transaction.delete(request.ref);
+    }
     transaction.delete(labRef);
   });
 }

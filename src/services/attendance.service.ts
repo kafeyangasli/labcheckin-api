@@ -5,6 +5,7 @@ import { isFirestoreDocumentId } from "../utils/documentId.ts";
 import { haversineDistanceMeters, isCoordinates } from "../utils/geo.ts";
 import { enqueueFineNotification } from "./notificationJobs.ts";
 import { readQrToken, requireOpenSession, verifyActiveQr } from "./qr.service.ts";
+import { requireAttendanceLaboratory } from "./attendanceReadiness.ts";
 
 function readCheckInRequest(body: unknown) {
   if (
@@ -104,7 +105,10 @@ export async function validateQrForStudent(
   qrPayload: string,
 ) {
   await firestore.runTransaction(
-    (transaction) => verifyStudentQr(firestore, transaction, studentUid, sessionId, qrPayload),
+    async (transaction) => {
+      const { session } = await verifyStudentQr(firestore, transaction, studentUid, sessionId, qrPayload);
+      await requireAttendanceLaboratory(transaction, session);
+    },
     { readOnly: true },
   );
 }
@@ -249,28 +253,9 @@ export async function verifyCheckInLocation(
   location: ReturnType<typeof readCheckInRequest>["location"],
   policy: CheckInLocationPolicy = defaultCheckInLocationPolicy,
 ) {
-  const labId: unknown = session.get("labId");
-  if (!isFirestoreDocumentId(labId) || labId.trim() !== labId) {
-    throw new ApiError(503, "SERVICE_UNAVAILABLE", "Session location is not configured.");
-  }
-
-  const laboratory = await transaction.get(session.ref.firestore.collection("laboratories").doc(labId));
-  const referenceLocation: unknown = laboratory.get("geoPoint");
-  const radiusMeters: unknown = laboratory.get("radiusMeters");
-
-  if (
-    laboratory.get("isActive") !== true ||
-    !isCoordinates(referenceLocation) ||
-    typeof radiusMeters !== "number" ||
-    !Number.isFinite(radiusMeters) ||
-    radiusMeters <= 0
-  ) {
-    throw new ApiError(
-      503,
-      "SERVICE_UNAVAILABLE",
-      "Session location is not configured."
-    );
-  }
+  const { laboratory, referenceLocation, radiusMeters } = await requireAttendanceLaboratory(
+    transaction, session, new ApiError(503, "SERVICE_UNAVAILABLE", "Session location is not configured."),
+  );
 
   const { capturedAt, accuracyMeters } = location;
   if (capturedAt !== undefined) {

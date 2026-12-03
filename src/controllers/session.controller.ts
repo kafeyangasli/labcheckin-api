@@ -3,7 +3,7 @@ import { Timestamp, type Firestore } from "firebase-admin/firestore";
 import type { AuthLocals } from "../middleware/authenticate.ts";
 import { ApiError } from "../middleware/errorHandler.ts";
 import {
-  checkRoomAvailability, createSession, decideScheduleChange, listPendingScheduleChanges,
+  checkRoomAvailability, createSession, decideScheduleChange, getScheduleChangeStatus, listPendingScheduleChanges,
   mutateSession, requestScheduleChange,
 } from "../services/session.service.ts";
 import { isFirestoreDocumentId } from "../utils/documentId.ts";
@@ -127,6 +127,14 @@ export function createUpdateScheduleController(firestore: Firestore) {
 export function createPendingScheduleChangesController(firestore: Firestore) {
   return async (_req: Request, res: Response<unknown, AuthLocals>) => {
     const data = await listPendingScheduleChanges(firestore, res.locals.uid);
+    res.set("Cache-Control", "no-store").status(200).json({ ok: true, data });
+  };
+}
+
+export function createScheduleChangeStatusController(firestore: Firestore) {
+  return async (req: Request, res: Response<unknown, AuthLocals>) => {
+    const sessionId = readId(req.params.sessionId, "sessionId");
+    const data = await getScheduleChangeStatus(firestore, res.locals.uid, sessionId);
     res.set("Cache-Control", "no-store").status(200).json({ ok: true, data });
   };
 }

@@ -8,6 +8,7 @@ import {
 import { ApiError } from "../middleware/errorHandler.ts";
 import { createQrToken, digestQrToken, isQrToken, matchesQrToken } from "../utils/crypto.ts";
 import { isFirestoreDocumentId } from "../utils/documentId.ts";
+import { requireActiveSessionClass, requireAttendanceLaboratory } from "./attendanceReadiness.ts";
 
 const QR_PAYLOAD_VERSION = 1;
 const QR_TTL_SECONDS = 15 * 60;
@@ -21,12 +22,7 @@ function invalidQr() {
 }
 
 export function requireOpenSession(session: DocumentSnapshot, course: DocumentSnapshot) {
-  if (session.get("isArchived") !== false) {
-    throw new ApiError(409, "SESSION_ARCHIVED", "The session is inactive.");
-  }
-  if (course.get("isArchived") !== false) {
-    throw new ApiError(409, "CLASS_ARCHIVED", "The class is inactive.");
-  }
+  requireActiveSessionClass(session, course);
 
   const status = session.get("status");
   if (status === "closed") {
@@ -119,6 +115,7 @@ export async function getOrIssueQr(
       throw new ApiError(403, "FORBIDDEN", "Only the assigned assistant can issue a QR code.");
     }
     requireOpenSession(session, course);
+    await requireAttendanceLaboratory(transaction, session);
 
     // The transaction coordinates concurrent issuance and supplies Firestore's clock.
     const active = await transaction.get(activeTokenRef);
@@ -148,7 +145,7 @@ export async function getOrIssueQr(
       sessionId,
       qrPayload: JSON.stringify({ v: QR_PAYLOAD_VERSION, sessionId, token }),
       expiresAt: expiresAt.toDate().toISOString(),
-      ...(mode === "restore" && { validForMs: Math.floor(expiresAt.toMillis() - readTime.toMillis()) }),
+      validForMs: Math.floor(expiresAt.toMillis() - readTime.toMillis()),
     };
   });
 }

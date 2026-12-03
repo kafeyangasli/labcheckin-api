@@ -3,6 +3,7 @@ import { FieldValue, Timestamp, type DocumentSnapshot, type Firestore, type Tran
 import { ApiError } from "../middleware/errorHandler.ts";
 import { isFirestoreDocumentId } from "../utils/documentId.ts";
 import { enqueueSessionNotification, type SessionNotificationEvent } from "./notificationJobs.ts";
+import { requireActiveSessionClass, requireAttendanceLaboratory } from "./attendanceReadiness.ts";
 
 type Interval = { startsAt: Timestamp; endsAt: Timestamp };
 type Booking = Interval & { room: string; labId?: string };
@@ -164,6 +165,15 @@ export async function createSession(firestore: Firestore, assistantUid: string, 
 
 type ScheduleChange = Partial<Schedule>;
 
+function matchesBaseSchedule(session: DocumentSnapshot, base: Partial<Schedule> | undefined) {
+  const { title, room, labId, timeZone, startsAt, endsAt } = session.data() ?? {};
+  return !!base && typeof title === "string" && title === base.title && typeof room === "string" && room === base.room
+    && (isFirestoreDocumentId(labId) ? labId : undefined) === base.labId
+    && typeof timeZone === "string" && timeZone === base.timeZone
+    && startsAt instanceof Timestamp && base.startsAt instanceof Timestamp && startsAt.isEqual(base.startsAt)
+    && endsAt instanceof Timestamp && base.endsAt instanceof Timestamp && endsAt.isEqual(base.endsAt);
+}
+
 export async function requestScheduleChange(
   firestore: Firestore, assistantUid: string, sessionId: string, patch: ScheduleChange,
 ) {
@@ -219,6 +229,59 @@ export async function requestScheduleChange(
     });
     return { requestId: requestRef.id, sessionId, status: "pending" as const };
   });
+}
+
+export async function getScheduleChangeStatus(firestore: Firestore, assistantUid: string, sessionId: string) {
+  const forbidden = new ApiError(403, "FORBIDDEN", "Only the assigned assistant can view schedule request status.");
+  if (!isFirestoreDocumentId(assistantUid)) throw forbidden;
+  return firestore.runTransaction(async (transaction) => {
+    const [profile, session] = await transaction.getAll(
+      firestore.collection("users").doc(assistantUid), firestore.collection("sessions").doc(sessionId),
+    );
+    if (profile.get("role") !== "assistant" || profile.get("requestedRole") !== "assistant") throw forbidden;
+    if (!session.exists) throw new ApiError(404, "NOT_FOUND", "Session not found.");
+    const classId: unknown = session.get("classId");
+    if (!isFirestoreDocumentId(classId)) throw forbidden;
+    const course = await transaction.get(firestore.collection("classes").doc(classId));
+    if (course.get("assistantId") !== assistantUid) throw forbidden;
+
+    const requests = await transaction.get(firestore.collection("sessionScheduleRequests").where("sessionId", "==", sessionId));
+    let pending: DocumentSnapshot | undefined;
+    let latest: DocumentSnapshot | undefined;
+    for (const request of requests.docs) {
+      if (request.get("classId") !== classId) continue;
+      const status: unknown = request.get("status");
+      if (status === "pending") pending = request;
+      if (status !== "approved" && status !== "rejected") continue;
+      const createdAt: unknown = request.get("createdAt");
+      const latestCreatedAt: unknown = latest?.get("createdAt");
+      if (!latest || (createdAt instanceof Timestamp &&
+        (!(latestCreatedAt instanceof Timestamp) || createdAt.valueOf() > latestCreatedAt.valueOf()))) {
+        latest = request;
+      }
+    }
+    const request = pending ?? latest;
+    if (!request) return null;
+    const status: unknown = request.get("status");
+    if (status !== "pending") return { requestId: request.id, status, stale: false };
+
+    const proposed = request.get("proposedSchedule") as Partial<Schedule> | undefined;
+    let stale = session.get("status") !== "not_open" || session.get("isArchived") !== false
+      || course.get("isArchived") !== false || request.get("assistantId") !== assistantUid
+      || !matchesBaseSchedule(session, request.get("baseSchedule"))
+      || !(proposed?.startsAt instanceof Timestamp) || !(proposed?.endsAt instanceof Timestamp)
+      || proposed.startsAt.valueOf() >= proposed.endsAt.valueOf()
+      || proposed.startsAt.valueOf() < session.readTime.valueOf();
+    if (!stale && proposed?.labId) {
+      if (!isFirestoreDocumentId(proposed.labId)) {
+        stale = true;
+      } else {
+        const lab = await transaction.get(firestore.collection("laboratories").doc(proposed.labId));
+        stale = lab.get("isActive") !== true || lab.get("name") !== proposed.room;
+      }
+    }
+    return { requestId: request.id, status, stale };
+  }, { readOnly: true });
 }
 
 export async function listPendingScheduleChanges(firestore: Firestore, coordinatorUid: string) {
@@ -284,9 +347,7 @@ export async function decideScheduleChange(
     }
     const proposed = request.get("proposedSchedule") as Schedule;
     const base = request.get("baseSchedule") as Schedule;
-    const current = readSchedule(session);
-    if (current.title !== base.title || current.room !== base.room || current.labId !== base.labId ||
-      current.timeZone !== base.timeZone || !current.startsAt.isEqual(base.startsAt) || !current.endsAt.isEqual(base.endsAt)) {
+    if (!matchesBaseSchedule(session, base)) {
       throw new ApiError(409, "CONFLICT", "The session changed after this request was submitted. Ask the assistant to submit a new request.");
     }
     const room = proposed.labId ? await readLabName(firestore, transaction, proposed.labId) : proposed.room;
@@ -328,8 +389,7 @@ export async function mutateSession(
     const course = await transaction.get(firestore.collection("classes").doc(classId));
     if (!course.exists) throw new ApiError(404, "NOT_FOUND", "Session class not found.");
     if (course.get("assistantId") !== assistantUid) throw forbidden;
-    if (session.get("isArchived") !== false) throw new ApiError(409, "SESSION_ARCHIVED", "The session is inactive.");
-    if (course.get("isArchived") !== false) throw new ApiError(409, "CLASS_ARCHIVED", "The class is inactive.");
+    requireActiveSessionClass(session, course);
     if (session.get("status") !== "not_open") {
       throw new ApiError(409, "CONFLICT", "Only a session that has never opened can be opened or rescheduled.");
     }
@@ -341,6 +401,7 @@ export async function mutateSession(
       if (readTime.valueOf() < current.startsAt.valueOf()) {
         throw new ApiError(409, "NOT_STARTED", "The session cannot be opened before its scheduled start.");
       }
+      await requireAttendanceLaboratory(transaction, session);
     } else {
       const { patch } = mutation;
       const labId = patch.labId ?? current.labId;

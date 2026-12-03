@@ -51,6 +51,14 @@ Respons `200` berupa `{"ok":true,"data":{"sessionId":"<id>"}}`. Ulangan yang coc
 
 Pembuatan dan pengubahan jadwal melalui Express memakai penguncian ruangan yang sama. Coordinator membuat sesi baru. PATCH `/api/v1/sessions/:sessionId/schedule` oleh Asisten membuat permintaan berstatus `pending` dan tidak langsung mengubah sesi; Asisten hanya dapat mengusulkan perubahan `labId`, `startsAt`, dan `endsAt`. Coordinator mengambil daftar permintaan melalui GET `/api/v1/sessions/schedule-requests`, lalu memutuskan melalui POST `/api/v1/sessions/schedule-requests/:requestId/decision` dengan JSON `{ "decision": "approved" }` atau `{ "decision": "rejected" }`. Persetujuan memeriksa ulang sesi, ruang, dan bentrok jadwal secara transaksional. Sesi yang sudah dibuka tidak dapat dipindahkan. Endpoint buka sesi tetap khusus Asisten yang ditugaskan; penutupan tetap memakai alur Firestore yang ada. [Kontrak ubah jadwal](push-notifications.md#session-alert-endpoints)
 
+GET `/api/v1/sessions/:sessionId/schedule` tersedia bagi Asprak yang saat ini ditugaskan. Respons `data` berisi `{ requestId, status, stale }` untuk permintaan yang masih menunggu, atau keputusan terakhir jika tidak ada permintaan yang menunggu. Nilai `null` berarti belum ada permintaan untuk sesi tersebut. Asprak dapat memuat ulang status berdasarkan ID sesi setelah respons pengiriman tidak pasti. `stale` menandai bahwa prasyarat sesi, penugasan, jadwal, atau ruang sudah berubah. Pemeriksaan ini tidak mengubah status tersimpan atau menggantikan pemeriksaan bentrok saat persetujuan.
+
+Pembukaan sesi, penerbitan/pemulihan QR, validasi QR, dan check-in memerlukan sesi serta kelas yang aktif dan laboratorium tertaut yang aktif dengan geofence valid. Pembukaan sesi dan operasi QR menanggapi konfigurasi laboratorium yang tidak dapat digunakan dengan `409 LAB_UNAVAILABLE`. Check-in mempertahankan `503 SERVICE_UNAVAILABLE` untuk kondisi tersebut.
+
+Aslab dapat menonaktifkan laboratorium meskipun ada sesi terjadwal atau terbuka. Penonaktifan tidak menutup sesi secara otomatis. Asprak yang ditugaskan menutup sesi secara manual, dan waktu selesai terjadwal tidak menutup sesi. Selama laboratorium nonaktif, operasi presensi untuk sesi yang tertaut tetap ditolak. Keterlambatan dihitung dari waktu mulai terjadwal dengan masa toleransi sesi.
+
+`DELETE /api/v1/laboratories/:labId` menghapus laboratorium dan semua permintaan `pending` yang mengusulkan lab itu dalam satu transaksi. Permintaan yang sudah disetujui atau ditolak tetap tersimpan. Referensi dari kelas, sesi, denda, atau transaksi pembayaran tetap menghalangi penghapusan. Permintaan yang kehilangan prasyarat karena penonaktifan lab atau perubahan lain tetap menunggu keputusan Aslab.
+
 ### POST /api/v1/attendance/qr/issue
 
 Menerbitkan QR untuk asisten yang saat ini ditugaskan pada kelas. Sesi dan kelas harus aktif, dengan status sesi `open`.
@@ -67,11 +75,12 @@ Menerbitkan QR untuk asisten yang saat ini ditugaskan pada kelas. Sesi dan kelas
 {
   "sessionId": "session123",
   "qrPayload": "{\"v\":1,\"sessionId\":\"session123\",\"token\":\"<token-acak>\"}",
-  "expiresAt": "2026-11-20T10:15:00.000Z"
+  "expiresAt": "2026-11-20T10:15:00.000Z",
+  "validForMs": 900000
 }
 ```
 
-Ketiga properti respons bertipe `string`. Gunakan nilai `qrPayload` langsung sebagai teks QR. Di dalamnya terdapat versi payload `v`, ID sesi, dan token. `expiresAt` memakai format ISO 8601 dalam UTC. Permintaan ulang memakai QR aktif dan waktu kedaluwarsa yang sama selama masih berlaku. QR pengganti berlaku 15 menit. Gunakan header HTTP `Date` pada respons sebagai referensi waktu server untuk tampilan hitung mundur. Hindari mencatat `qrPayload` ke log.
+Gunakan `qrPayload` langsung sebagai teks QR. Di dalamnya terdapat versi payload `v`, ID sesi, dan token. `expiresAt` memakai format ISO 8601 dalam UTC. Gunakan `validForMs`, sisa waktu dari Firestore dalam milidetik, untuk membatasi tampilan QR. Field ini tersedia untuk penerbitan dan pemulihan, termasuk saat token aktif dipakai ulang. Pemulihan mengembalikan `204` jika tidak ada QR yang masih berlaku. QR pengganti yang diterbitkan berlaku 15 menit. Hindari mencatat `qrPayload` ke log.
 
 ### POST /api/v1/attendance/qr/validate
 
@@ -162,7 +171,7 @@ Panggil fungsi ini setelah asisten masuk dan membuka sesi. Tampilkan QR dari `qr
 ```ts
 import type { User } from "firebase/auth";
 
-type ResponsQr = { sessionId: string; qrPayload: string; expiresAt: string };
+type ResponsQr = { sessionId: string; qrPayload: string; expiresAt: string; validForMs: number };
 
 async function terbitkanQr(baseUrl: string, user: User, sessionId: string): Promise<ResponsQr> {
   const idToken = await user.getIdToken();
