@@ -4,7 +4,7 @@ import type { Firestore } from "firebase-admin/firestore";
 import type { CheckInLocationPolicy } from "../config/env.ts";
 import {
   createCheckInController,
-  createIssueQrController,
+  createAssistantQrController,
   createValidateQrController,
 } from "../controllers/attendance.controller.ts";
 import {
@@ -42,7 +42,8 @@ export function createApiRouter(auth: Auth, firestore: Firestore, locationPolicy
     const data = await getHistoricalClassLabel(firestore, res.locals.uid, sessionId);
     res.set("Cache-Control", "no-store").json({ ok: true, data });
   });
-  router.post("/attendance/qr/issue", requireAuth, createIssueQrController(firestore));
+  router.post("/attendance/qr/issue", requireAuth, createAssistantQrController(firestore, "issue"));
+  router.post("/attendance/qr/active", requireAuth, createAssistantQrController(firestore, "restore"));
   router.post("/attendance/qr/validate", requireAuth, createValidateQrController(firestore));
   router.post("/attendance/check-in", requireAuth, createCheckInController(firestore, locationPolicy));
   router.post("/sessions/availability", requireAuth, createRoomAvailabilityController(firestore));

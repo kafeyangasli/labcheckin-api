@@ -83,7 +83,12 @@ export async function verifyActiveQr(
   }
 }
 
-export async function issueQr(firestore: Firestore, assistantUid: string, sessionId: string) {
+export async function getOrIssueQr(
+  firestore: Firestore,
+  assistantUid: string,
+  sessionId: string,
+  mode: "issue" | "restore",
+) {
   if (!isFirestoreDocumentId(assistantUid)) {
     throw new ApiError(403, "FORBIDDEN", "An assistant profile is required to issue a QR code.");
   }
@@ -125,6 +130,8 @@ export async function issueQr(firestore: Firestore, assistantUid: string, sessio
       activeExpiry.valueOf() > readTime.valueOf() &&
       isQrToken(activeToken) &&
       matchesQrToken(activeToken, active.get("tokenDigest"));
+    if (!canReuse && mode === "restore") return null;
+
     const token = canReuse ? activeToken : createQrToken();
     const expiresAt = canReuse
       ? activeExpiry
@@ -141,6 +148,7 @@ export async function issueQr(firestore: Firestore, assistantUid: string, sessio
       sessionId,
       qrPayload: JSON.stringify({ v: QR_PAYLOAD_VERSION, sessionId, token }),
       expiresAt: expiresAt.toDate().toISOString(),
+      ...(mode === "restore" && { validForMs: Math.floor(expiresAt.toMillis() - readTime.toMillis()) }),
     };
   });
 }
