@@ -281,11 +281,11 @@ export async function verifyCheckInLocation(
     if (ageMs < -policy.maxFutureSkewMs) {
       throw new ApiError(422, "LOCATION_UNAVAILABLE", "The device location timestamp is ahead of server time. Check the device clock and try again.");
     }
-    if (accuracyMeters > policy.maxAccuracyMeters) {
-      throw new ApiError(422, "LOCATION_UNAVAILABLE", "The device location is not accurate enough. Enable precise location and try again.");
-    }
   } else if (policy.requireCapturedAt) {
     throw new ApiError(422, "LOCATION_UNAVAILABLE", "A device location timestamp is required.");
+  }
+  if (accuracyMeters > policy.maxAccuracyMeters) {
+    throw new ApiError(422, "LOCATION_UNAVAILABLE", "The device location is not accurate enough. Enable precise location and try again.");
   }
 
   const distance = haversineDistanceMeters(
