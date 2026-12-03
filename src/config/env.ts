@@ -3,7 +3,7 @@ import { isIP } from "node:net";
 export class EnvironmentError extends Error {}
 
 export const defaultCheckInLocationPolicy = {
-  requireCapturedAt: false,
+  requireCapturedAt: true,
   maxAgeMs: 60_000,
   maxFutureSkewMs: 10_000,
   maxAccuracyMeters: 50,
@@ -70,7 +70,7 @@ export function loadEnv() {
     throw new EnvironmentError("EXPO_ACCESS_TOKEN must be a single printable token.");
   }
 
-  const requireCapturedAt = process.env.CHECK_IN_REQUIRE_CAPTURED_AT ?? "false";
+  const requireCapturedAt = process.env.CHECK_IN_REQUIRE_CAPTURED_AT ?? String(defaultCheckInLocationPolicy.requireCapturedAt);
   if (requireCapturedAt !== "true" && requireCapturedAt !== "false") {
     throw new EnvironmentError("CHECK_IN_REQUIRE_CAPTURED_AT must be true or false.");
   }

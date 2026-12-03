@@ -4,6 +4,7 @@ import { ApiError } from "../middleware/errorHandler.ts";
 import { isFirestoreDocumentId } from "../utils/documentId.ts";
 import { enqueueSessionNotification, type SessionNotificationEvent } from "./notificationJobs.ts";
 import { requireActiveSessionClass, requireAttendanceLaboratory } from "./attendanceReadiness.ts";
+import { decodeSessionInterval, decodeSessionTimestamp } from "../utils/sessionTime.ts";
 
 type Interval = { startsAt: Timestamp; endsAt: Timestamp };
 type Booking = Interval & { room: string; labId?: string };
@@ -15,19 +16,20 @@ function hashKey(parts: unknown[]) {
   return createHash("sha256").update(JSON.stringify(parts)).digest("hex");
 }
 
-function validText(value: string, maxLength: number) {
-  return value.trim().length > 0 && value.length <= maxLength;
+function validText(value: unknown, maxLength: number): value is string {
+  return typeof value === "string" && value.trim().length > 0 && value.length <= maxLength;
 }
 
 function readSchedule(session: DocumentSnapshot): Schedule {
   const { title, room, labId, timeZone, startsAt, endsAt } = session.data() ?? {};
+  const interval = decodeSessionInterval(startsAt, endsAt);
   if (
     typeof title !== "string" || typeof room !== "string" || typeof timeZone !== "string" ||
-    !(startsAt instanceof Timestamp) || !(endsAt instanceof Timestamp)
+    !interval
   ) {
-    throw new Error("Session has invalid schedule data.");
+    throw new ApiError(409, "VALIDATION_ERROR", "The session has an invalid or ambiguous schedule.");
   }
-  return { title, room, timeZone, startsAt, endsAt, ...(isFirestoreDocumentId(labId) ? { labId } : {}) };
+  return { title, room, timeZone, ...interval, ...(isFirestoreDocumentId(labId) ? { labId } : {}) };
 }
 
 function sessionResult(
@@ -61,26 +63,31 @@ async function hasRoomConflict(
   if (booking.labId) queries.push(activeSessions.where("labId", "==", booking.labId));
   const candidates = await Promise.all(queries.map((query) => transaction.get(query)));
 
-  const overlaps = candidates.flatMap(({ docs }, queryIndex) => docs.filter((candidate) => {
-    if (candidate.id === excludedSessionId) return false;
+  const relevant = candidates.flatMap(({ docs }, queryIndex) => docs.flatMap((candidate) => {
+    if (candidate.id === excludedSessionId) return [];
     const candidateLabId: unknown = candidate.get("labId");
     // A name match bridges legacy bookings. Linked bookings use the stable lab ID.
-    if (queryIndex === 0 && booking.labId && isFirestoreDocumentId(candidateLabId)) return false;
-    const startsAt: unknown = candidate.get("startsAt");
-    const endsAt: unknown = candidate.get("endsAt");
-    return startsAt instanceof Timestamp && endsAt instanceof Timestamp &&
-      booking.startsAt.valueOf() < endsAt.valueOf() && startsAt.valueOf() < booking.endsAt.valueOf();
+    if (queryIndex === 0 && booking.labId && isFirestoreDocumentId(candidateLabId)) return [];
+    const interval = decodeSessionInterval(candidate.get("startsAt"), candidate.get("endsAt"));
+    if (interval && !(booking.startsAt.valueOf() < interval.endsAt.valueOf()
+      && interval.startsAt.valueOf() < booking.endsAt.valueOf())) return [];
+    return [{ classId: candidate.get("classId") as unknown, invalidInterval: !interval }];
   }));
-  if (overlaps.length === 0) return false;
+  if (relevant.length === 0) return false;
 
   const classIds = new Set<string>();
-  for (const candidate of overlaps) {
-    const classId: unknown = candidate.get("classId");
-    if (!isFirestoreDocumentId(classId)) return true;
-    classIds.add(classId);
+  for (const { classId } of relevant) {
+    if (isFirestoreDocumentId(classId)) classIds.add(classId);
   }
-  const courses = await transaction.getAll(...[...classIds].map((id) => firestore.collection("classes").doc(id)));
-  return courses.some((course) => course.get("isArchived") !== true);
+  const courses = classIds.size
+    ? await transaction.getAll(...[...classIds].map((id) => firestore.collection("classes").doc(id)))
+    : [];
+  const archived = new Set(courses.filter((course) => course.get("isArchived") === true).map((course) => course.id));
+  const blockers = relevant.filter(({ classId }) => !isFirestoreDocumentId(classId) || !archived.has(classId));
+  if (blockers.some(({ invalidInterval }) => invalidInterval)) {
+    throw new ApiError(409, "CONFLICT", "The room has a booking with an invalid or ambiguous schedule.");
+  }
+  return blockers.length > 0;
 }
 
 async function requireAvailableRoom(
@@ -167,11 +174,12 @@ type ScheduleChange = Partial<Schedule>;
 
 function matchesBaseSchedule(session: DocumentSnapshot, base: Partial<Schedule> | undefined) {
   const { title, room, labId, timeZone, startsAt, endsAt } = session.data() ?? {};
+  const current = decodeSessionInterval(startsAt, endsAt);
+  const previous = decodeSessionInterval(base?.startsAt, base?.endsAt);
   return !!base && typeof title === "string" && title === base.title && typeof room === "string" && room === base.room
     && (isFirestoreDocumentId(labId) ? labId : undefined) === base.labId
     && typeof timeZone === "string" && timeZone === base.timeZone
-    && startsAt instanceof Timestamp && base.startsAt instanceof Timestamp && startsAt.isEqual(base.startsAt)
-    && endsAt instanceof Timestamp && base.endsAt instanceof Timestamp && endsAt.isEqual(base.endsAt);
+    && !!current && !!previous && current.startsAt.isEqual(previous.startsAt) && current.endsAt.isEqual(previous.endsAt);
 }
 
 export async function requestScheduleChange(
@@ -266,12 +274,11 @@ export async function getScheduleChangeStatus(firestore: Firestore, assistantUid
     if (status !== "pending") return { requestId: request.id, status, stale: false };
 
     const proposed = request.get("proposedSchedule") as Partial<Schedule> | undefined;
+    const interval = decodeSessionInterval(proposed?.startsAt, proposed?.endsAt);
     let stale = session.get("status") !== "not_open" || session.get("isArchived") !== false
       || course.get("isArchived") !== false || request.get("assistantId") !== assistantUid
       || !matchesBaseSchedule(session, request.get("baseSchedule"))
-      || !(proposed?.startsAt instanceof Timestamp) || !(proposed?.endsAt instanceof Timestamp)
-      || proposed.startsAt.valueOf() >= proposed.endsAt.valueOf()
-      || proposed.startsAt.valueOf() < session.readTime.valueOf();
+      || !interval || interval.startsAt.valueOf() < session.readTime.valueOf();
     if (!stale && proposed?.labId) {
       if (!isFirestoreDocumentId(proposed.labId)) {
         stale = true;
@@ -301,7 +308,9 @@ export async function listPendingScheduleChanges(firestore: Firestore, coordinat
       const schedule = value as Schedule;
       return {
         title: schedule.title, room: schedule.room, labId: schedule.labId ?? null,
-        timeZone: schedule.timeZone, startsAt: toIso(schedule.startsAt), endsAt: toIso(schedule.endsAt),
+        timeZone: schedule.timeZone,
+        startsAt: decodeSessionTimestamp(schedule.startsAt)?.toDate().toISOString() ?? null,
+        endsAt: decodeSessionTimestamp(schedule.endsAt)?.toDate().toISOString() ?? null,
       };
     };
     return {
@@ -345,21 +354,30 @@ export async function decideScheduleChange(
       session.get("status") !== "not_open" || session.get("isArchived") !== false || course.get("isArchived") !== false) {
       throw new ApiError(409, "CONFLICT", "The session changed or is no longer available for rescheduling.");
     }
-    const proposed = request.get("proposedSchedule") as Schedule;
-    const base = request.get("baseSchedule") as Schedule;
+    const proposed = request.get("proposedSchedule") as Schedule | undefined;
+    const base = request.get("baseSchedule") as Schedule | undefined;
     if (!matchesBaseSchedule(session, base)) {
       throw new ApiError(409, "CONFLICT", "The session changed after this request was submitted. Ask the assistant to submit a new request.");
     }
-    const room = proposed.labId ? await readLabName(firestore, transaction, proposed.labId) : proposed.room;
-    if (room !== proposed.room || !validText(proposed.title, 200) || !validText(proposed.timeZone, 100) ||
-      !(proposed.startsAt instanceof Timestamp) || !(proposed.endsAt instanceof Timestamp) ||
-      proposed.startsAt.valueOf() >= proposed.endsAt.valueOf() || proposed.startsAt.valueOf() < session.readTime.valueOf()) {
+    const interval = decodeSessionInterval(proposed?.startsAt, proposed?.endsAt);
+    if (!proposed || !interval || !validText(proposed.title, 200) || !validText(proposed.timeZone, 100)
+      || !validText(proposed.room, 200) || (proposed.labId !== undefined && !isFirestoreDocumentId(proposed.labId))
+      || interval.startsAt.valueOf() < session.readTime.valueOf()) {
       throw new ApiError(409, "VALIDATION_ERROR", "The proposed schedule is no longer valid.");
     }
-    const lockRefs = await requireAvailableRoom(firestore, transaction, proposed, sessionId);
+    const room = proposed.labId ? await readLabName(firestore, transaction, proposed.labId) : proposed.room;
+    if (room !== proposed.room) throw new ApiError(409, "VALIDATION_ERROR", "The proposed room has changed.");
+    const current = readSchedule(session);
+    const lockRefs = await requireAvailableRoom(firestore, transaction, { ...proposed, ...interval }, sessionId);
     const timestamp = FieldValue.serverTimestamp();
     for (const lock of lockRefs) transaction.set(lock, { updatedAt: timestamp });
-    transaction.update(sessionRef, { ...proposed, updatedAt: timestamp });
+    transaction.update(sessionRef, {
+      title: proposed.title, room, timeZone: proposed.timeZone,
+      ...(proposed.labId !== undefined && { labId: proposed.labId }),
+      ...(!current.startsAt.isEqual(interval.startsAt) && { startsAt: interval.startsAt }),
+      ...(!current.endsAt.isEqual(interval.endsAt) && { endsAt: interval.endsAt }),
+      updatedAt: timestamp,
+    });
     transaction.update(requestRef, { status: "approved", reviewedBy: coordinatorUid, reviewedAt: timestamp, updatedAt: timestamp });
     const eventId = hashKey(["schedule_changed", sessionRef.path, session.updateTime.seconds, session.updateTime.nanoseconds]);
     enqueueSessionNotification(transaction, firestore, eventId, {

@@ -37,6 +37,8 @@ Mengembalikan UID pengguna yang sudah terautentikasi. Permintaan hanya memerluka
 
 Coordinator atau Asisten yang ditugaskan pada kelas aktif dapat memeriksa jadwal dengan bearer Firebase dan `Content-Type: application/json`. Kirim `classId`, `startsAt`, `endsAt`, serta salah satu dari `labId` atau `room`. Gunakan `labId` untuk memilih laboratorium aktif, atau `room` untuk pencocokan nama persis pada data lama. Waktu memakai UTC ISO 8601 dengan milidetik. Sesi yang bersebelahan tidak bertabrakan.
 
+Untuk membaca sesi tersimpan, Express menerima Firestore Timestamp, milidetik Unix dalam bentuk angka, tanggal ISO tanpa jam (UTC), dan waktu ISO dengan zona eksplisit atau string UTC kanonis. Jadwal lama yang tidak dapat ditafsirkan dengan pasti atau memiliki interval tidak valid menghasilkan `409 CONFLICT` jika menghalangi pemeriksaan pemesanan ruang. Pembacaan ini tidak mengubah tanggal yang tersimpan.
+
 ```json
 {"classId":"class123","labId":"lab123","startsAt":"2026-12-02T02:00:00.000Z","endsAt":"2026-12-02T04:00:00.000Z"}
 ```
@@ -127,7 +129,7 @@ API menggunakan UID dari Firebase Auth. Profil pengguna harus memiliki `role` da
 
 API mengambil UID mahasiswa dari Firebase Auth, memverifikasi QR dan keanggotaan, lalu memeriksa radius pada `laboratories/{labId}` yang dirujuk oleh `sessions.labId`. Referensi yang hilang atau laboratorium yang tidak aktif menghasilkan `503 SERVICE_UNAVAILABLE`. Tautkan sesi lama yang masih dipakai ke laboratorium yang sudah diverifikasi sebelum rilis. Nama ruang dan laboratorium bawaan kelas tidak dipakai untuk memeriksa lokasi.
 
-`capturedAt` adalah waktu fix lokasi dalam milidetik Unix. Default untuk fix bertimestamp adalah usia maksimum 60 detik dan selisih waktu ke depan maksimum 10 detik. Batas akurasi default 50 meter berlaku untuk semua fix, termasuk permintaan lama tanpa timestamp. Pembacaan yang melampaui batas menghasilkan `422 LOCATION_UNAVAILABLE`. Bandingkan radius hanya untuk pembacaan yang dapat digunakan. Pembacaan di luar radius menghasilkan `403 OUTSIDE_GEOFENCE`. Selama migrasi, versi lama dapat mengirim tiga field lokasi. Setelah semua klien mengirim `capturedAt`, aktifkan `CHECK_IN_REQUIRE_CAPTURED_AT=true`. Nilai dapat disetel dengan `CHECK_IN_MAX_LOCATION_AGE_MS`, `CHECK_IN_MAX_LOCATION_FUTURE_SKEW_MS`, dan `CHECK_IN_MAX_LOCATION_ACCURACY_METERS`. Koordinat, timestamp, dan akurasi berasal dari klien.
+`capturedAt` adalah waktu fix lokasi dalam milidetik Unix dan diwajibkan secara default. Batas usia default adalah 60 detik dan selisih waktu ke depan maksimum 10 detik. Batas akurasi default 50 meter berlaku juga jika kompatibilitas lama diaktifkan dengan `CHECK_IN_REQUIRE_CAPTURED_AT=false`. Fix yang tidak memenuhi syarat menghasilkan `422 LOCATION_UNAVAILABLE`. Fix yang valid tetapi berada di luar radius menghasilkan `403 OUTSIDE_GEOFENCE`. Batas dapat disetel dengan `CHECK_IN_MAX_LOCATION_AGE_MS`, `CHECK_IN_MAX_LOCATION_FUTURE_SKEW_MS`, dan `CHECK_IN_MAX_LOCATION_ACCURACY_METERS`. Koordinat, timestamp, dan akurasi berasal dari klien.
 
 Untuk menentukan keterlambatan dan nominal denda, API memakai `gracePeriodMinutes` dan `fineAmount` yang disalin dari kelas saat sesi dibuat. Untuk sesi lama, API menyalin nilai kebijakan yang belum tersimpan dari kelas saat check-in berhasil.
 
@@ -228,4 +230,4 @@ Check-in memakai satu dokumen di `sessions/{sessionId}/participations/{studentId
 
 Klien mencatat presensi melalui endpoint check-in. Versi `PPK_Mobile_7/firestore.rules` di repositori hanya mengizinkan praktikan membuat partisipasi `kind: "leave"` dan tidak mengizinkan klien memperbarui partisipasi. Peninjauan izin menggunakan endpoint Express. Verifikasi bahwa rules yang diterapkan di Firebase sesuai sebelum rilis. [Kontrak peninjauan izin](push-notifications.md#api-contract)
 
-Rules di repositori masih mengizinkan asisten membuat sesi langsung. Setelah semua klien yang didukung membuat sesi melalui Express, hapus izin pembuatan langsung dan terapkan perubahan rules di Firebase. Pertahankan akses baca yang berwenang, pembuatan izin, serta alur tutup dan arsip sesi. Aktifkan `CHECK_IN_REQUIRE_CAPTURED_AT` setelah semua klien check-in yang didukung mengirim timestamp.
+Rules di repositori menolak pembuatan sesi langsung dari klien Firestore. Aslab membuat sesi melalui `POST /api/v1/sessions`. Asprak yang ditugaskan membuka sesi melalui Express serta menutup atau mengarsipkan sesi melalui perubahan status yang diizinkan Rules. Saat rilis, verifikasi bahwa Rules yang terpasang sesuai dengan repositori. `CHECK_IN_REQUIRE_CAPTURED_AT` aktif secara default. Hapus nilai `false` dari konfigurasi rilis jika pernah dipakai untuk kompatibilitas klien lama.

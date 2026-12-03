@@ -1,4 +1,4 @@
-import { FieldValue, Timestamp, type DocumentSnapshot, type Firestore, type Transaction } from "firebase-admin/firestore";
+import { FieldValue, type DocumentSnapshot, type Firestore, type Transaction } from "firebase-admin/firestore";
 import { defaultCheckInLocationPolicy, type CheckInLocationPolicy } from "../config/env.ts";
 import { ApiError } from "../middleware/errorHandler.ts";
 import { isFirestoreDocumentId } from "../utils/documentId.ts";
@@ -6,6 +6,7 @@ import { haversineDistanceMeters, isCoordinates } from "../utils/geo.ts";
 import { enqueueFineNotification } from "./notificationJobs.ts";
 import { readQrToken, requireOpenSession, verifyActiveQr } from "./qr.service.ts";
 import { requireAttendanceLaboratory } from "./attendanceReadiness.ts";
+import { decodeSessionTimestamp } from "../utils/sessionTime.ts";
 
 function readCheckInRequest(body: unknown) {
   if (
@@ -154,11 +155,11 @@ async function writeAttendanceParticipation(
     }
   }
 
-  const startsAt: unknown = session.get("startsAt");
+  const startsAt = decodeSessionTimestamp(session.get("startsAt"));
   const sessionGracePeriod: unknown = session.get("gracePeriodMinutes");
   const sessionFineAmount: unknown = session.get("fineAmount");
   const gracePeriodMinutes: unknown = sessionGracePeriod ?? course.get("gracePeriodMinutes");
-  if (!(startsAt instanceof Timestamp) || typeof gracePeriodMinutes !== "number" ||
+  if (!startsAt || typeof gracePeriodMinutes !== "number" ||
     !Number.isSafeInteger(gracePeriodMinutes) || gracePeriodMinutes < 0) {
     throw new ApiError(503, "SERVICE_UNAVAILABLE", "The session's late attendance policy is not configured.");
   }
