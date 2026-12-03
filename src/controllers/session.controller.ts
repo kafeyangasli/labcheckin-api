@@ -2,10 +2,13 @@ import type { Request, Response } from "express";
 import { Timestamp, type Firestore } from "firebase-admin/firestore";
 import type { AuthLocals } from "../middleware/authenticate.ts";
 import { ApiError } from "../middleware/errorHandler.ts";
-import { checkRoomAvailability, createSession, mutateSession } from "../services/session.service.ts";
+import {
+  checkRoomAvailability, createSession, decideScheduleChange, listPendingScheduleChanges,
+  mutateSession, requestScheduleChange,
+} from "../services/session.service.ts";
 import { isFirestoreDocumentId } from "../utils/documentId.ts";
 
-const scheduleFields = new Set(["title", "room", "labId", "timeZone", "startsAt", "endsAt"]);
+const scheduleFields = new Set(["labId", "startsAt", "endsAt"]);
 
 function readBody(req: Request) {
   if (req.is("application/json") === false) {
@@ -110,19 +113,32 @@ export function createUpdateScheduleController(firestore: Firestore) {
     const body = readBody(req);
     const keys = Object.keys(body);
     if (!keys.length || keys.some((key) => !scheduleFields.has(key))) {
-      throw new ApiError(400, "VALIDATION_ERROR", "Send one or more of title, room, labId, timeZone, startsAt, or endsAt.");
+      throw new ApiError(400, "VALIDATION_ERROR", "Send one or more of labId, startsAt, or endsAt.");
     }
-    const data = await mutateSession(firestore, res.locals.uid, sessionId, {
-      action: "schedule",
-      patch: {
-        title: readText(body, "title", 200),
-        room: readText(body, "room", 200),
+    const data = await requestScheduleChange(firestore, res.locals.uid, sessionId, {
         labId: body.labId === undefined ? undefined : readId(body.labId, "labId"),
-        timeZone: readText(body, "timeZone", 100),
         startsAt: readTimestamp(body, "startsAt"),
         endsAt: readTimestamp(body, "endsAt"),
-      },
     });
+    res.set("Cache-Control", "no-store").status(200).json({ ok: true, data });
+  };
+}
+
+export function createPendingScheduleChangesController(firestore: Firestore) {
+  return async (_req: Request, res: Response<unknown, AuthLocals>) => {
+    const data = await listPendingScheduleChanges(firestore, res.locals.uid);
+    res.set("Cache-Control", "no-store").status(200).json({ ok: true, data });
+  };
+}
+
+export function createDecideScheduleChangeController(firestore: Firestore) {
+  return async (req: Request, res: Response<unknown, AuthLocals>) => {
+    const requestId = readId(req.params.requestId, "requestId");
+    const body = readBody(req);
+    if (Object.keys(body).length !== 1 || (body.decision !== "approved" && body.decision !== "rejected")) {
+      throw new ApiError(400, "VALIDATION_ERROR", "Send decision as approved or rejected.");
+    }
+    const data = await decideScheduleChange(firestore, res.locals.uid, requestId, body.decision);
     res.set("Cache-Control", "no-store").status(200).json({ ok: true, data });
   };
 }

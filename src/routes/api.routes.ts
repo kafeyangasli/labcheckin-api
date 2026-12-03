@@ -13,7 +13,8 @@ import {
   createPaymentStatusController,
 } from "../controllers/payment.controller.ts";
 import {
-  createOpenSessionController, createRoomAvailabilityController, createSessionController, createUpdateScheduleController,
+  createDecideScheduleChangeController, createOpenSessionController, createPendingScheduleChangesController,
+  createRoomAvailabilityController, createSessionController, createUpdateScheduleController,
 } from "../controllers/session.controller.ts";
 import { authenticate, type AuthLocals } from "../middleware/authenticate.ts";
 import { ApiError } from "../middleware/errorHandler.ts";
@@ -50,6 +51,8 @@ export function createApiRouter(auth: Auth, firestore: Firestore, locationPolicy
   router.post("/sessions", requireAuth, createSessionController(firestore));
   router.post("/sessions/:sessionId/open", requireAuth, createOpenSessionController(firestore));
   router.patch("/sessions/:sessionId/schedule", requireAuth, createUpdateScheduleController(firestore));
+  router.get("/sessions/schedule-requests", requireAuth, createPendingScheduleChangesController(firestore));
+  router.post("/sessions/schedule-requests/:requestId/decision", requireAuth, createDecideScheduleChangeController(firestore));
   router.get("/payments/history", requireAuth, async (req, res: Response<unknown, AuthLocals>) => {
     const { count, after } = req.query;
     const pageSize = typeof count === "string" && /^\d{1,3}$/.test(count) ? Number(count) : 0;
