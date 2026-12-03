@@ -94,7 +94,7 @@ export async function issueQr(firestore: Firestore, assistantUid: string, sessio
 
   return firestore.runTransaction(async (transaction) => {
     const profile = await transaction.get(profileRef);
-    if (profile.get("role") !== "assistant") {
+    if (profile.get("role") !== "assistant" || profile.get("requestedRole") !== "assistant") {
       throw new ApiError(403, "FORBIDDEN", "An assistant profile is required to issue a QR code.");
     }
 

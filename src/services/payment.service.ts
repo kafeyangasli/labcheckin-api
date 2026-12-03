@@ -448,6 +448,23 @@ export async function applyMidtransWebhook(firestore: Firestore, body: unknown) 
   await applyProviderStatus(firestore, orderId, fineId, amount, provider);
 }
 
+export async function getStoredPaymentStatus(firestore: Firestore, studentId: string, orderId: string) {
+  if (!isFirestoreDocumentId(studentId)) throw new ApiError(403, "FORBIDDEN", "A student profile is required.");
+  return firestore.runTransaction(async (transaction) => {
+    const [profile, attempt] = await transaction.getAll(
+      firestore.collection("users").doc(studentId),
+      firestore.collection("paymentTransactions").doc(orderId),
+    );
+    requireStudent(profile);
+    if (!attempt.exists || attempt.get("studentId") !== studentId) {
+      throw new ApiError(404, "NOT_FOUND", "Payment order not found.");
+    }
+    const fineId: unknown = attempt.get("fineId");
+    if (!isFirestoreDocumentId(fineId)) throw new Error("The payment attempt has no fine reference.");
+    return attemptResult(orderId, fineId, readAttemptStatus(attempt), attempt.get("paidAt"));
+  }, { readOnly: true });
+}
+
 export async function getPaymentStatus(firestore: Firestore, studentId: string, orderId: string) {
   if (!isFirestoreDocumentId(studentId)) throw new ApiError(403, "FORBIDDEN", "A student profile is required.");
   const [profile, attempt] = await firestore.getAll(

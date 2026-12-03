@@ -46,7 +46,7 @@ export async function decideLeave(
 
   await firestore.runTransaction(async (transaction) => {
     const [reviewer, session] = await transaction.getAll(reviewerRef, sessionRef);
-    if (reviewer.get("role") !== "assistant") throw forbidden;
+    if (reviewer.get("role") !== "assistant" || reviewer.get("requestedRole") !== "assistant") throw forbidden;
     if (!session.exists) throw new ApiError(404, "NOT_FOUND", "Leave request not found.");
 
     const classId: unknown = session.get("classId");

@@ -55,12 +55,12 @@ async function hasRoomConflict(
   firestore: Firestore, transaction: Transaction, booking: Booking, excludedSessionId?: string,
 ) {
   const activeSessions = firestore.collection("sessions")
-    .where("isArchived", "==", false).select("startsAt", "endsAt", "labId");
+    .where("isArchived", "==", false).select("classId", "startsAt", "endsAt", "labId");
   const queries = [activeSessions.where("room", "==", booking.room)];
   if (booking.labId) queries.push(activeSessions.where("labId", "==", booking.labId));
   const candidates = await Promise.all(queries.map((query) => transaction.get(query)));
 
-  return candidates.some(({ docs }, queryIndex) => docs.some((candidate) => {
+  const overlaps = candidates.flatMap(({ docs }, queryIndex) => docs.filter((candidate) => {
     if (candidate.id === excludedSessionId) return false;
     const candidateLabId: unknown = candidate.get("labId");
     // A name match bridges legacy bookings. Linked bookings use the stable lab ID.
@@ -70,6 +70,16 @@ async function hasRoomConflict(
     return startsAt instanceof Timestamp && endsAt instanceof Timestamp &&
       booking.startsAt.valueOf() < endsAt.valueOf() && startsAt.valueOf() < booking.endsAt.valueOf();
   }));
+  if (overlaps.length === 0) return false;
+
+  const classIds = new Set<string>();
+  for (const candidate of overlaps) {
+    const classId: unknown = candidate.get("classId");
+    if (!isFirestoreDocumentId(classId)) return true;
+    classIds.add(classId);
+  }
+  const courses = await transaction.getAll(...[...classIds].map((id) => firestore.collection("classes").doc(id)));
+  return courses.some((course) => course.get("isArchived") !== true);
 }
 
 async function requireAvailableRoom(
@@ -92,7 +102,7 @@ async function readAssignedClass(firestore: Firestore, transaction: Transaction,
   const [profile, course] = await transaction.getAll(
     firestore.collection("users").doc(uid), firestore.collection("classes").doc(classId),
   );
-  if (profile.get("role") !== "assistant" || course.get("assistantId") !== uid) throw forbidden;
+  if (profile.get("role") !== "assistant" || profile.get("requestedRole") !== "assistant" || course.get("assistantId") !== uid) throw forbidden;
   if (course.get("isArchived") !== false) throw new ApiError(409, "CLASS_ARCHIVED", "The class is inactive.");
   return course;
 }
@@ -158,7 +168,7 @@ export async function mutateSession(
 
   return firestore.runTransaction(async (transaction) => {
     const [profile, session] = await transaction.getAll(profileRef, sessionRef);
-    if (profile.get("role") !== "assistant") throw forbidden;
+    if (profile.get("role") !== "assistant" || profile.get("requestedRole") !== "assistant") throw forbidden;
     const { updateTime, readTime } = session;
     if (!updateTime) throw new ApiError(404, "NOT_FOUND", "Session not found.");
 

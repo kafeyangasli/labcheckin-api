@@ -135,6 +135,10 @@ async function writeAttendanceParticipation(
   const participation = await transaction.get(participationRef);
 
   if (participation.exists) {
+    if (participation.get("studentId") !== studentUid || participation.get("sessionId") !== session.id
+      || participation.get("classId") !== session.get("classId")) {
+      throw new ApiError(409, "PARTICIPATION_CONFLICT", "The participation does not match this session and student.");
+    }
     const kind: unknown = participation.get("kind");
     const rejectedLeave = kind === "leave" && participation.get("status") === "rejected";
     if (kind === "attendance" || (rejectedLeave && participation.get("attendanceCheckedInAt") != null)) {
