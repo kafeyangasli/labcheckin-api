@@ -35,7 +35,7 @@ Mengembalikan UID pengguna yang sudah terautentikasi. Permintaan hanya memerluka
 
 ### POST /api/v1/sessions/availability
 
-Asisten yang ditugaskan pada kelas aktif dapat memeriksa jadwal dengan bearer Firebase dan `Content-Type: application/json`. Kirim `classId`, `startsAt`, `endsAt`, serta salah satu dari `labId` atau `room`. Gunakan `labId` untuk memilih laboratorium aktif, atau `room` untuk pencocokan nama persis pada data lama. Waktu memakai UTC ISO 8601 dengan milidetik. Sesi yang bersebelahan tidak bertabrakan.
+Coordinator atau Asisten yang ditugaskan pada kelas aktif dapat memeriksa jadwal dengan bearer Firebase dan `Content-Type: application/json`. Kirim `classId`, `startsAt`, `endsAt`, serta salah satu dari `labId` atau `room`. Gunakan `labId` untuk memilih laboratorium aktif, atau `room` untuk pencocokan nama persis pada data lama. Waktu memakai UTC ISO 8601 dengan milidetik. Sesi yang bersebelahan tidak bertabrakan.
 
 ```json
 {"classId":"class123","labId":"lab123","startsAt":"2026-12-02T02:00:00.000Z","endsAt":"2026-12-02T04:00:00.000Z"}
@@ -45,11 +45,11 @@ Respons `200` berupa `{"ok":true,"data":{"available":true}}`. Pemeriksaan tidak 
 
 ### POST /api/v1/sessions
 
-Gunakan autentikasi dan format waktu yang sama. Kirim tepat `classId`, `labId`, `title`, `timeZone`, `startsAt`, `endsAt`, dan `requestId`. `requestId` harus terdiri dari 16–128 karakter `A–Z`, `a–z`, `0–9`, `_`, atau `-`. Simpan ID itu bersama permintaan sampai hasilnya diketahui. Ulangi dengan ID dan data yang sama jika respons hilang. Perubahan data memerlukan ID baru.
+Gunakan autentikasi dan format waktu yang sama. Hanya coordinator yang membuat sesi; Asisten hanya dapat mengusulkan perubahan jadwal sesi yang belum dibuka. Kirim tepat `classId`, `labId`, `title`, `timeZone`, `startsAt`, `endsAt`, dan `requestId`. `requestId` harus terdiri dari 16–128 karakter `A–Z`, `a–z`, `0–9`, `_`, atau `-`. Simpan ID itu bersama permintaan sampai hasilnya diketahui. Ulangi dengan ID dan data yang sama jika respons hilang. Perubahan data memerlukan ID baru.
 
 Respons `200` berupa `{"ok":true,"data":{"sessionId":"<id>"}}`. Ulangan yang cocok mengembalikan ID yang sama. Pemakaian ulang ID untuk data lain atau jadwal yang bertabrakan menghasilkan `409 CONFLICT`. Laboratorium yang hilang atau tidak aktif menghasilkan `409 LAB_UNAVAILABLE`. API mengambil label `room` dari laboratorium, menyalin toleransi dan denda dari kelas, lalu membuat sesi berstatus `not_open` dalam transaksi pemesanan yang sama.
 
-Pembuatan dan pengubahan jadwal melalui Express memakai penguncian ruangan yang sama. Pindahkan semua penulis klien ke endpoint ini sebelum menonaktifkan pembuatan sesi langsung melalui Firestore Rules. Setelah semua klien beralih, persempit juga aturan baca daftar sesi ke kelas yang berhak. [Kontrak ubah jadwal](push-notifications.md#session-alert-endpoints)
+Pembuatan dan pengubahan jadwal melalui Express memakai penguncian ruangan yang sama. Coordinator membuat sesi baru. PATCH `/api/v1/sessions/:sessionId/schedule` oleh Asisten membuat permintaan berstatus `pending` dan tidak langsung mengubah sesi; Asisten hanya dapat mengusulkan perubahan `labId`, `startsAt`, dan `endsAt`. Coordinator mengambil daftar permintaan melalui GET `/api/v1/sessions/schedule-requests`, lalu memutuskan melalui POST `/api/v1/sessions/schedule-requests/:requestId/decision` dengan JSON `{ "decision": "approved" }` atau `{ "decision": "rejected" }`. Persetujuan memeriksa ulang sesi, ruang, dan bentrok jadwal secara transaksional. Sesi yang sudah dibuka tidak dapat dipindahkan. Endpoint buka sesi tetap khusus Asisten yang ditugaskan; penutupan tetap memakai alur Firestore yang ada. [Kontrak ubah jadwal](push-notifications.md#session-alert-endpoints)
 
 ### POST /api/v1/attendance/qr/issue
 

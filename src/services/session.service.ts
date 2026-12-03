@@ -96,13 +96,18 @@ async function requireAvailableRoom(
   return lockRefs;
 }
 
-async function readAssignedClass(firestore: Firestore, transaction: Transaction, uid: string, classId: string) {
-  const forbidden = new ApiError(403, "FORBIDDEN", "Only the assigned assistant can schedule sessions for this class.");
+async function readAssignedClass(
+  firestore: Firestore, transaction: Transaction, uid: string, classId: string, coordinatorOnly = false,
+) {
+  const forbidden = new ApiError(403, "FORBIDDEN", "Only the assigned assistant or a coordinator can schedule sessions for this class.");
   if (!isFirestoreDocumentId(uid)) throw forbidden;
   const [profile, course] = await transaction.getAll(
     firestore.collection("users").doc(uid), firestore.collection("classes").doc(classId),
   );
-  if (profile.get("role") !== "assistant" || profile.get("requestedRole") !== "assistant" || course.get("assistantId") !== uid) throw forbidden;
+  const role = profile.get("role");
+  const isCoordinator = role === "coordinator";
+  const isAssignedAssistant = role === "assistant" && profile.get("requestedRole") === "assistant" && course.get("assistantId") === uid;
+  if (coordinatorOnly ? !isCoordinator : !isCoordinator && !isAssignedAssistant) throw forbidden;
   if (course.get("isArchived") !== false) throw new ApiError(409, "CLASS_ARCHIVED", "The class is inactive.");
   return course;
 }
@@ -126,10 +131,10 @@ export async function createSession(firestore: Firestore, assistantUid: string, 
   const sessionRef = firestore.collection("sessions").doc(sessionId);
 
   return firestore.runTransaction(async (transaction) => {
-    const course = await readAssignedClass(firestore, transaction, assistantUid, classId);
+    const course = await readAssignedClass(firestore, transaction, assistantUid, classId, true);
     const session = await transaction.get(sessionRef);
     if (session.exists) {
-      if (session.get("assistantId") !== assistantUid || session.get("creationRequestHash") !== creationRequestHash) {
+      if ((session.get("creationActorId") ?? session.get("assistantId")) !== assistantUid || session.get("creationRequestHash") !== creationRequestHash) {
         throw new ApiError(409, "CONFLICT", "The requestId was already used for another session.");
       }
       return { sessionId };
@@ -148,12 +153,158 @@ export async function createSession(firestore: Firestore, assistantUid: string, 
     const timestamp = FieldValue.serverTimestamp();
     for (const lock of lockRefs) transaction.set(lock, { updatedAt: timestamp });
     transaction.create(sessionRef, {
-      classId, assistantId: assistantUid, labId, room, title, timeZone, startsAt, endsAt,
-      gracePeriodMinutes, fineAmount, creationRequestHash,
+      classId, assistantId: course.get("assistantId"), labId, room, title, timeZone, startsAt, endsAt,
+      gracePeriodMinutes, fineAmount, creationRequestHash, creationActorId: assistantUid,
       status: "not_open", isArchived: false, openedAt: null, closedAt: null,
       createdAt: timestamp, updatedAt: timestamp,
     });
     return { sessionId };
+  });
+}
+
+type ScheduleChange = Partial<Schedule>;
+
+export async function requestScheduleChange(
+  firestore: Firestore, assistantUid: string, sessionId: string, patch: ScheduleChange,
+) {
+  if (!isFirestoreDocumentId(assistantUid)) throw new ApiError(403, "FORBIDDEN", "Only the assigned assistant can request a schedule change.");
+  const sessionRef = firestore.collection("sessions").doc(sessionId);
+  return firestore.runTransaction(async (transaction) => {
+    const [profile, session] = await transaction.getAll(
+      firestore.collection("users").doc(assistantUid), sessionRef,
+    );
+    if (profile.get("role") !== "assistant" || profile.get("requestedRole") !== "assistant") {
+      throw new ApiError(403, "FORBIDDEN", "Only an active assistant can request schedule changes.");
+    }
+    if (!session.exists || !session.updateTime) throw new ApiError(404, "NOT_FOUND", "Session not found.");
+    const classId = session.get("classId");
+    if (!isFirestoreDocumentId(classId)) throw new Error("Session has an invalid class reference.");
+    const course = await transaction.get(firestore.collection("classes").doc(classId));
+    if (!course.exists || course.get("assistantId") !== assistantUid) {
+      throw new ApiError(403, "FORBIDDEN", "Only the assigned assistant can request schedule changes.");
+    }
+    if (session.get("isArchived") !== false || course.get("isArchived") !== false) {
+      throw new ApiError(409, "SESSION_ARCHIVED", "The session or class is inactive.");
+    }
+    if (session.get("status") !== "not_open") {
+      throw new ApiError(409, "CONFLICT", "Only sessions that have not opened can be rescheduled.");
+    }
+    const current = readSchedule(session);
+    const labId = patch.labId ?? current.labId;
+    const room = patch.labId ? await readLabName(firestore, transaction, patch.labId) : patch.room ?? current.room;
+    if (patch.room && patch.room !== room || current.labId && !patch.labId && room !== current.room) {
+      throw new ApiError(400, "VALIDATION_ERROR", "To change a linked room, provide its labId and omit the room label.");
+    }
+    const proposed: Schedule = {
+      title: patch.title ?? current.title, room, ...(labId ? { labId } : {}),
+      timeZone: patch.timeZone ?? current.timeZone,
+      startsAt: patch.startsAt ?? current.startsAt,
+      endsAt: patch.endsAt ?? current.endsAt,
+    };
+    if (!validText(proposed.title, 200) || !validText(proposed.room, 200) || !validText(proposed.timeZone, 100) ||
+      proposed.startsAt.valueOf() >= proposed.endsAt.valueOf() || proposed.startsAt.valueOf() < session.readTime.valueOf()) {
+      throw new ApiError(400, "VALIDATION_ERROR", "The proposed schedule is invalid or starts in the past.");
+    }
+    const pending = await transaction.get(
+      firestore.collection("sessionScheduleRequests").where("status", "==", "pending"),
+    );
+    if (pending.docs.some((item) => item.get("sessionId") === sessionId)) {
+      throw new ApiError(409, "CONFLICT", "A schedule change is already waiting for coordinator approval.");
+    }
+    const requestRef = firestore.collection("sessionScheduleRequests").doc();
+    transaction.create(requestRef, {
+      sessionId, classId, assistantId: assistantUid,
+      baseSchedule: current, proposedSchedule: proposed,
+      status: "pending", createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp(),
+    });
+    return { requestId: requestRef.id, sessionId, status: "pending" as const };
+  });
+}
+
+export async function listPendingScheduleChanges(firestore: Firestore, coordinatorUid: string) {
+  const profile = await firestore.collection("users").doc(coordinatorUid).get();
+  if (profile.get("role") !== "coordinator") throw new ApiError(403, "FORBIDDEN", "Only a coordinator can review schedule changes.");
+  const snapshot = await firestore.collection("sessionScheduleRequests").where("status", "==", "pending").get();
+  return Promise.all(snapshot.docs.map(async (doc) => {
+    const data = doc.data();
+    const [session, course, assistant] = await Promise.all([
+      typeof data.sessionId === "string" ? firestore.collection("sessions").doc(data.sessionId).get() : null,
+      typeof data.classId === "string" ? firestore.collection("classes").doc(data.classId).get() : null,
+      typeof data.assistantId === "string" ? firestore.collection("users").doc(data.assistantId).get() : null,
+    ]);
+    const toIso = (value: unknown) => value instanceof Timestamp ? value.toDate().toISOString() : null;
+    const asSchedule = (value: unknown) => {
+      if (!value || typeof value !== "object") return null;
+      const schedule = value as Schedule;
+      return {
+        title: schedule.title, room: schedule.room, labId: schedule.labId ?? null,
+        timeZone: schedule.timeZone, startsAt: toIso(schedule.startsAt), endsAt: toIso(schedule.endsAt),
+      };
+    };
+    return {
+      id: doc.id, sessionId: data.sessionId, classId: data.classId,
+      assistantId: data.assistantId, status: data.status,
+      sessionTitle: session?.get("title") ?? "Sesi",
+      className: course?.get("name") ?? "Kelas",
+      classCode: course?.get("code") ?? "",
+      assistantName: assistant?.get("name") ?? "Asprak",
+      baseSchedule: asSchedule(data.baseSchedule),
+      proposedSchedule: asSchedule(data.proposedSchedule),
+      createdAt: toIso(data.createdAt),
+    };
+  }));
+}
+
+export async function decideScheduleChange(
+  firestore: Firestore, coordinatorUid: string, requestId: string, decision: "approved" | "rejected",
+) {
+  if (!isFirestoreDocumentId(coordinatorUid)) throw new ApiError(403, "FORBIDDEN", "Only a coordinator can review schedule changes.");
+  const requestRef = firestore.collection("sessionScheduleRequests").doc(requestId);
+  return firestore.runTransaction(async (transaction) => {
+    const [profile, request] = await transaction.getAll(
+      firestore.collection("users").doc(coordinatorUid), requestRef,
+    );
+    if (profile.get("role") !== "coordinator") throw new ApiError(403, "FORBIDDEN", "Only a coordinator can review schedule changes.");
+    if (!request.exists || request.get("status") !== "pending") throw new ApiError(409, "CONFLICT", "This schedule request has already been reviewed.");
+    if (decision === "rejected") {
+      transaction.update(requestRef, { status: "rejected", reviewedBy: coordinatorUid, reviewedAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() });
+      return { requestId, status: "rejected" as const, sessionId: request.get("sessionId") };
+    }
+
+    const sessionId = request.get("sessionId");
+    const classId = request.get("classId");
+    if (!isFirestoreDocumentId(sessionId) || !isFirestoreDocumentId(classId)) throw new Error("Schedule request has invalid references.");
+    const sessionRef = firestore.collection("sessions").doc(sessionId);
+    const [session, course] = await transaction.getAll(sessionRef, firestore.collection("classes").doc(classId));
+    if (!session.exists || !session.updateTime) throw new ApiError(404, "NOT_FOUND", "Session not found.");
+    if (!course.exists || session.get("classId") !== classId ||
+      request.get("assistantId") !== course.get("assistantId") ||
+      session.get("status") !== "not_open" || session.get("isArchived") !== false || course.get("isArchived") !== false) {
+      throw new ApiError(409, "CONFLICT", "The session changed or is no longer available for rescheduling.");
+    }
+    const proposed = request.get("proposedSchedule") as Schedule;
+    const base = request.get("baseSchedule") as Schedule;
+    const current = readSchedule(session);
+    if (current.title !== base.title || current.room !== base.room || current.labId !== base.labId ||
+      current.timeZone !== base.timeZone || !current.startsAt.isEqual(base.startsAt) || !current.endsAt.isEqual(base.endsAt)) {
+      throw new ApiError(409, "CONFLICT", "The session changed after this request was submitted. Ask the assistant to submit a new request.");
+    }
+    const room = proposed.labId ? await readLabName(firestore, transaction, proposed.labId) : proposed.room;
+    if (room !== proposed.room || !validText(proposed.title, 200) || !validText(proposed.timeZone, 100) ||
+      !(proposed.startsAt instanceof Timestamp) || !(proposed.endsAt instanceof Timestamp) ||
+      proposed.startsAt.valueOf() >= proposed.endsAt.valueOf() || proposed.startsAt.valueOf() < session.readTime.valueOf()) {
+      throw new ApiError(409, "VALIDATION_ERROR", "The proposed schedule is no longer valid.");
+    }
+    const lockRefs = await requireAvailableRoom(firestore, transaction, proposed, sessionId);
+    const timestamp = FieldValue.serverTimestamp();
+    for (const lock of lockRefs) transaction.set(lock, { updatedAt: timestamp });
+    transaction.update(sessionRef, { ...proposed, updatedAt: timestamp });
+    transaction.update(requestRef, { status: "approved", reviewedBy: coordinatorUid, reviewedAt: timestamp, updatedAt: timestamp });
+    const eventId = hashKey(["schedule_changed", sessionRef.path, session.updateTime.seconds, session.updateTime.nanoseconds]);
+    enqueueSessionNotification(transaction, firestore, eventId, {
+      type: "schedule_changed", sessionId, classId, sessionTitle: proposed.title,
+    });
+    return { requestId, status: "approved" as const, sessionId, notification: { queuedJobs: 1 } };
   });
 }
 
