@@ -1,6 +1,7 @@
 import type { Firestore } from "firebase-admin/firestore";
 import { ApiError } from "../middleware/errorHandler.ts";
 import { isFirestoreDocumentId } from "../utils/documentId.ts";
+import { reserveCatalogIdentifier } from "./catalogIdentifiers.ts";
 
 export async function deleteUnreferencedLaboratory(firestore: Firestore, uid: string, labId: string) {
   if (!isFirestoreDocumentId(uid)) throw new ApiError(403, "FORBIDDEN", "Profil Aslab tidak valid.");
@@ -24,6 +25,7 @@ export async function deleteUnreferencedLaboratory(firestore: Firestore, uid: st
     const pendingRequests = await transaction.get(firestore.collection("sessionScheduleRequests")
       .where("proposedSchedule.labId", "==", labId)
       .where("status", "==", "pending"));
+    await reserveCatalogIdentifier(transaction, "laboratories", labRef, lab, null);
     for (const request of pendingRequests.docs) {
       transaction.delete(request.ref);
     }

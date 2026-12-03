@@ -59,6 +59,14 @@ Aslab dapat menonaktifkan laboratorium meskipun ada sesi terjadwal atau terbuka.
 
 `DELETE /api/v1/laboratories/:labId` menghapus laboratorium dan semua permintaan `pending` yang mengusulkan lab itu dalam satu transaksi. Permintaan yang sudah disetujui atau ditolak tetap tersimpan. Referensi dari kelas, sesi, denda, atau transaksi pembayaran tetap menghalangi penghapusan. Permintaan yang kehilangan prasyarat karena penonaktifan lab atau perubahan lain tetap menunggu keputusan Aslab.
 
+### Pengelolaan kelas dan laboratorium oleh Aslab
+
+Gunakan `POST /api/v1/classes` dan `POST /api/v1/laboratories` untuk membuat data. Respons `200` berisi `{ ok: true, data: { classId } }` atau `{ ok: true, data: { labId } }`. Gunakan `PATCH /api/v1/classes/:classId` dan `PATCH /api/v1/laboratories/:labId` untuk mengubah data. Respons sukses adalah `204`. Data lab mengirim `latitude` dan `longitude` sebagai pasangan angka. Pada perubahan lab, `capacity: null` dan `description: null` menghapus field opsional tersebut.
+
+Kode kelas unik di antara kelas aktif. Geotag unik di antara lab aktif. Kedua perbandingan mengabaikan kapitalisasi dan spasi di tepi. Express memeriksa data aktif lama yang belum memiliki reservasi dan menyimpan reservasi serta perubahan data dalam satu transaksi. Bentrok menghasilkan `409 CONFLICT`. Arsip kelas, penonaktifan lab, dan penghapusan lab melepaskan reservasi milik record itu. Duplikat lama tetap tersimpan untuk ditinjau Aslab.
+
+Rilis versi API, aplikasi, dan Firestore Rules yang sesuai secara terkoordinasi. Rules membatasi pembuatan katalog dan perubahan identifier atau status ke API. Klien lama yang masih menulis perubahan tersebut langsung ke Firestore perlu diperbarui.
+
 ### POST /api/v1/attendance/qr/issue
 
 Menerbitkan QR untuk asisten yang saat ini ditugaskan pada kelas. Sesi dan kelas harus aktif, dengan status sesi `open`.

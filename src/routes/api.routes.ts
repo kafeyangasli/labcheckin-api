@@ -23,6 +23,7 @@ import { getStoredPaymentStatus } from "../services/payment.service.ts";
 import { isOrderId } from "../services/midtrans.service.ts";
 import { getCoordinatorPaymentReport, getStudentPaymentHistory } from "../services/paymentHistory.service.ts";
 import { isFirestoreDocumentId } from "../utils/documentId.ts";
+import { saveCatalogClass, saveCatalogLaboratory } from "../services/catalog.service.ts";
 
 export function createApiRouter(auth: Auth, firestore: Firestore, locationPolicy?: CheckInLocationPolicy) {
   const router = Router();
@@ -30,6 +31,26 @@ export function createApiRouter(auth: Auth, firestore: Firestore, locationPolicy
 
   router.get("/auth/me", requireAuth, (_req, res: Response<unknown, AuthLocals>) => {
     res.set("Cache-Control", "no-store").json({ ok: true, data: { uid: res.locals.uid } });
+  });
+  router.post("/classes", requireAuth, async (req, res: Response<unknown, AuthLocals>) => {
+    const data = await saveCatalogClass(firestore, res.locals.uid, req.body);
+    res.set("Cache-Control", "no-store").status(200).json({ ok: true, data });
+  });
+  router.patch("/classes/:classId", requireAuth, async (req, res: Response<unknown, AuthLocals>) => {
+    const classId = req.params.classId;
+    if (!isFirestoreDocumentId(classId)) throw new ApiError(400, "VALIDATION_ERROR", "ID kelas tidak valid.");
+    await saveCatalogClass(firestore, res.locals.uid, req.body, classId);
+    res.set("Cache-Control", "no-store").status(204).end();
+  });
+  router.post("/laboratories", requireAuth, async (req, res: Response<unknown, AuthLocals>) => {
+    const data = await saveCatalogLaboratory(firestore, res.locals.uid, req.body);
+    res.set("Cache-Control", "no-store").status(200).json({ ok: true, data });
+  });
+  router.patch("/laboratories/:labId", requireAuth, async (req, res: Response<unknown, AuthLocals>) => {
+    const labId = req.params.labId;
+    if (!isFirestoreDocumentId(labId)) throw new ApiError(400, "VALIDATION_ERROR", "ID laboratorium tidak valid.");
+    await saveCatalogLaboratory(firestore, res.locals.uid, req.body, labId);
+    res.set("Cache-Control", "no-store").status(204).end();
   });
   router.delete("/laboratories/:labId", requireAuth, async (req, res: Response<unknown, AuthLocals>) => {
     const labId = req.params.labId;
