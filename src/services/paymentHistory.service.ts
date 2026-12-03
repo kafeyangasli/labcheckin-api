@@ -2,8 +2,10 @@ import { Buffer } from "node:buffer";
 import { Timestamp, type Firestore, type QueryDocumentSnapshot } from "firebase-admin/firestore";
 import { ApiError } from "../middleware/errorHandler.ts";
 import { isFirestoreDocumentId } from "../utils/documentId.ts";
+import { isOrderId } from "./midtrans.service.ts";
 
 const reportFields = ["fineId", "sessionId", "sessionTitle", "labId", "amount", "status", "createdAt", "paidAt"];
+const reconciliationFields = ["duplicateSettlementOf", "reconciliationStatus"];
 
 function reportDate(value: unknown) {
   if (value instanceof Timestamp) return value.toDate().toISOString();
@@ -65,21 +67,32 @@ export async function getCoordinatorPaymentReport(firestore: Firestore, uid: str
       throw new ApiError(403, "FORBIDDEN", "Akses rekap pembayaran belum diizinkan.");
     }
 
-    const attempts = firestore.collection("paymentTransactions").select(...reportFields);
+    const attempts = firestore.collection("paymentTransactions").select(...reportFields, ...reconciliationFields);
     const dateRanges = [
       attempts.where("createdAt", ">=", Timestamp.fromDate(start)).where("createdAt", "<", Timestamp.fromDate(end)),
       attempts.where("createdAt", ">=", start.getTime()).where("createdAt", "<", end.getTime()),
       attempts.orderBy("createdAt").startAt("").endBefore(Buffer.alloc(0)),
     ];
     const snapshots = await Promise.all(dateRanges.map((query) => transaction.get(query)));
-    const reports = new Map<string, ReturnType<typeof paymentReport>>();
+    const reports = new Map<string, ReturnType<typeof coordinatorPaymentReport>>();
     for (const snapshot of snapshots) {
       for (const document of snapshot.docs) {
-        const report = paymentReport(document);
+        const report = coordinatorPaymentReport(document);
         const date = report.createdAt === null ? NaN : new Date(report.createdAt).getTime();
         if (date >= start.getTime() && date < end.getTime()) reports.set(report.id, report);
       }
     }
     return [...reports.values()];
   }, { readOnly: true });
+}
+
+function coordinatorPaymentReport(document: QueryDocumentSnapshot) {
+  const duplicateSettlementOf: unknown = document.get("duplicateSettlementOf");
+  const reconciliationStatus: unknown = document.get("reconciliationStatus");
+  return {
+    ...paymentReport(document),
+    duplicateSettlementOf: isOrderId(duplicateSettlementOf) ? duplicateSettlementOf : null,
+    reconciliationStatus: reconciliationStatus === "manual_review" || reconciliationStatus === "retry_scheduled" || reconciliationStatus === "verified"
+      ? reconciliationStatus : null,
+  };
 }

@@ -205,6 +205,8 @@ async function terbitkanQr(baseUrl: string, user: User, sessionId: string): Prom
 - Jika respons check-in terputus, cocokkan hasil dengan partisipasi di Firestore sebelum mengirim ulang. `409 ALREADY_CHECKED_IN` berarti presensi sudah tercatat. Validasi QR bersifat baca saja. Permintaan ulang QR aktif mempertahankan token dan masa berlaku.
 - Untuk Expo Web pada origin terpisah, tambahkan origin frontend ke `CORS_ALLOWED_ORIGINS`. Express menangani preflight dan mengekspos header `Date` agar kode browser dapat membacanya. [Konfigurasi CORS](deployment.md#cors)
 
+Riwayat pembayaran memakai `paymentTransactions.createdAt` sebagai waktu pembuatan transaksi dan `paidAt` sebagai waktu pelunasan jika tersedia. Penulisan transaksi baru menggunakan Firestore Timestamp. Rekap Aslab saat ini memilih transaksi berdasarkan `createdAt` dan menampilkan `duplicateSettlementOf` serta `reconciliationStatus` tanpa menyertakan token Snap atau tautan checkout. Riwayat Praktikan tidak menerima penanda internal ini.
+
 ### Rekonsiliasi Midtrans Sandbox
 
 Snap dapat menerima percobaan lain dengan order yang sama setelah satu metode ditolak. API memakai kembali checkout yang masih berlaku dan menahan penerbitan order pengganti sampai Midtrans mengonfirmasi kedaluwarsa transaksi atau penutupan halaman Snap beserta status transaksi yang sesuai. Status Core API `404` bisa terjadi sebelum pengguna memilih metode. Dalam kondisi itu API hanya dapat menerbitkan ulang Snap dengan order pending yang sama. Selama status order lama belum jelas, checkout mengembalikan `409 PAYMENT_PENDING`. [Percobaan pembayaran Snap](https://docs.midtrans.com/docs/snap-advanced-feature) · [Kedaluwarsa Snap](https://docs.midtrans.com/reference/expire-a-snap-session)
