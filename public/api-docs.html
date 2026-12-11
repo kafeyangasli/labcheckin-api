@@ -105,19 +105,30 @@
     .patch { background: #ffedc7; color: #6b4703; }
     .delete { background: #fce4e7; color: #852641; }
     .endpoint { border-top: 1px solid var(--line); padding: .75rem 1rem 1rem; }
-    .access, .example-note { color: var(--muted); font-size: .875rem; }
+    .access { color: var(--muted); font-size: .875rem; }
+    .message-section { margin-top: 1.25rem; }
+    .message-section + .message-section { border-top: 1px solid var(--line); padding-top: 1.25rem; }
+    .message-section h3 { margin-top: 0; }
     .table-scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: .5rem; }
     table { width: 100%; background: var(--surface); border-collapse: collapse; text-align: left; }
     th, td { border: 1px solid var(--line); padding: .5rem .65rem; vertical-align: top; }
     thead { background: #eaf0f8; }
-    .table-scroll table { min-width: 30rem; font-size: .875rem; }
+    .table-scroll table { font-size: .875rem; }
+    .request-table table { min-width: 36rem; }
+    .response-table table { min-width: 24rem; }
     .table-scroll :is(th, td) { border-width: 0 0 1px; }
     .table-scroll tbody tr:nth-child(even) { background: var(--paper); }
     .table-scroll tbody tr:last-child :is(th, td) { border-bottom: 0; }
-    .table-scroll tbody th { width: 23%; font-weight: 600; }
-    .table-scroll tbody td:nth-child(2) { width: 21%; }
-    .table-scroll tbody td:nth-child(3) { width: 18%; }
-    .examples { display: grid; gap: .75rem; }
+    .table-scroll tbody th { font-weight: 600; }
+    .request-table tbody th { width: 20%; }
+    .request-table tbody td:nth-child(2) { width: 10%; }
+    .request-table tbody td:nth-child(3) { width: 15%; }
+    .request-table tbody td:nth-child(4) { width: 16%; }
+    .response-table tbody th { width: 30%; }
+    .response-table tbody td:nth-child(2) { width: 23%; }
+    #galat .response-table { margin-bottom: .75rem; }
+    .message-section > .example, .response-examples { margin-top: .75rem; }
+    .response-examples { display: grid; gap: .75rem; }
     .example { min-width: 0; margin: 0; align-self: start; border-radius: .55rem; background: #152a42; color: #eff5ff; }
     .example figcaption { display: flex; align-items: center; justify-content: space-between; gap: .75rem; min-height: 3rem; padding: .45rem .7rem; border-bottom: 1px solid #405570; font-size: .875rem; font-weight: 600; }
     .example pre { margin: 0; border-radius: 0 0 .55rem .55rem; }
@@ -128,7 +139,7 @@
     .visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
     @media (min-width: 66rem) {
-      .examples { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .response-examples { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
 
     @media (max-width: 48rem) {
@@ -185,7 +196,7 @@
 
       <section id="umum">
         <h2>Umum</h2>
-        <p>Pilih baris endpoint untuk membuka atau menutup tabel input dan contoh HTTP.</p>
+        <p>Pilih baris endpoint untuk membuka atau menutup bagian Request dan Response.</p>
         <details>
           <summary>
             <b class="get">GET</b>
@@ -195,10 +206,9 @@
           <div class="endpoint">
             <p class="access">Publik · 200</p>
             <p>Memeriksa apakah proses Express merespons.</p>
-            <h3>Input</h3>
-            <p>Endpoint ini dapat dipanggil tanpa parameter, isi permintaan, atau autentikasi.</p>
-            <h3>Contoh HTTP</h3>
-            <div class="examples">
+            <div class="message-section">
+              <h3>Request</h3>
+              <p>Permintaan ini dapat dikirim tanpa parameter, isi, atau autentikasi.</p>
               <figure class="example">
                 <figcaption>
                   <span>Contoh permintaan</span>
@@ -207,6 +217,17 @@
                 <pre tabindex="0"><code>GET /health HTTP/1.1
 Host: 127.0.0.1:3000</code></pre>
               </figure>
+            </div>
+            <div class="message-section">
+              <h3>Response</h3>
+              <div class="table-scroll response-table" tabindex="0" role="region" aria-label="Tabel response">
+                <table>
+                  <thead><tr><th scope="col">Nama</th><th scope="col">Tipe</th><th scope="col">Deskripsi</th></tr></thead>
+                  <tbody>
+                    <tr><th scope="row"><code>status</code></th><td>string</td><td>Bernilai ok ketika proses API merespons.</td></tr>
+                  </tbody>
+                </table>
+              </div>
               <figure class="example">
                 <figcaption>
                   <span>Contoh respons</span>
@@ -231,17 +252,16 @@ Content-Type: application/json; charset=utf-8
           <div class="endpoint">
             <p class="access">Firebase · 200</p>
             <p>Mengembalikan UID dari ID token Firebase yang telah diverifikasi.</p>
-            <h3>Input</h3>
-            <div class="table-scroll" tabindex="0" role="region" aria-label="Tabel input">
-              <table>
-                <thead><tr><th scope="col">Input</th><th scope="col">Letak dan tipe</th><th scope="col">Ketentuan</th><th scope="col">Kegunaan</th></tr></thead>
-                <tbody>
-                  <tr><th scope="row"><code>Authorization</code></th><td>Header · string</td><td>Wajib</td><td>Kirim Bearer diikuti ID token Firebase pengguna.</td></tr>
-                </tbody>
-              </table>
-            </div>
-            <h3>Contoh HTTP</h3>
-            <div class="examples">
+            <div class="message-section">
+              <h3>Request</h3>
+              <div class="table-scroll request-table" tabindex="0" role="region" aria-label="Tabel request">
+                <table>
+                  <thead><tr><th scope="col">Nama</th><th scope="col">Letak</th><th scope="col">Tipe</th><th scope="col">Ketentuan</th><th scope="col">Deskripsi</th></tr></thead>
+                  <tbody>
+                    <tr><th scope="row"><code>Authorization</code></th><td>Header</td><td>string</td><td>Wajib</td><td>Kirim Bearer diikuti ID token Firebase pengguna.</td></tr>
+                  </tbody>
+                </table>
+              </div>
               <figure class="example">
                 <figcaption>
                   <span>Contoh permintaan</span>
@@ -251,6 +271,19 @@ Content-Type: application/json; charset=utf-8
 Host: 127.0.0.1:3000
 Authorization: Bearer &lt;firebase-id-token&gt;</code></pre>
               </figure>
+            </div>
+            <div class="message-section">
+              <h3>Response</h3>
+              <div class="table-scroll response-table" tabindex="0" role="region" aria-label="Tabel response">
+                <table>
+                  <thead><tr><th scope="col">Nama</th><th scope="col">Tipe</th><th scope="col">Deskripsi</th></tr></thead>
+                  <tbody>
+                    <tr><th scope="row"><code>ok</code></th><td>boolean</td><td>Bernilai true jika operasi berhasil.</td></tr>
+                    <tr><th scope="row"><code>data</code></th><td>object</td><td>Hasil operasi.</td></tr>
+                    <tr><th scope="row"><code>data.uid</code></th><td>string</td><td>UID dari Firebase ID token yang telah diverifikasi.</td></tr>
+                  </tbody>
+                </table>
+              </div>
               <figure class="example">
                 <figcaption>
                   <span>Contoh respons</span>
@@ -278,10 +311,9 @@ Content-Type: application/json; charset=utf-8
           <div class="endpoint">
             <p class="access">Publik · 200 HTML</p>
             <p>Halaman pengembalian dari checkout yang membuka kembali aplikasi LabCheckIn. Gunakan <code>GET /api/v1/payments/:orderId/status</code> untuk mengambil hasil transaksi.</p>
-            <h3>Input</h3>
-            <p>Endpoint ini dapat dipanggil tanpa parameter, isi permintaan, atau autentikasi.</p>
-            <h3>Contoh HTTP</h3>
-            <div class="examples">
+            <div class="message-section">
+              <h3>Request</h3>
+              <p>Permintaan ini dapat dikirim tanpa parameter, isi, atau autentikasi.</p>
               <figure class="example">
                 <figcaption>
                   <span>Contoh permintaan</span>
@@ -290,6 +322,17 @@ Content-Type: application/json; charset=utf-8
                 <pre tabindex="0"><code>GET /payment-return.html HTTP/1.1
 Host: 127.0.0.1:3000</code></pre>
               </figure>
+            </div>
+            <div class="message-section">
+              <h3>Response</h3>
+              <div class="table-scroll response-table" tabindex="0" role="region" aria-label="Tabel response">
+                <table>
+                  <thead><tr><th scope="col">Nama</th><th scope="col">Tipe</th><th scope="col">Deskripsi</th></tr></thead>
+                  <tbody>
+                    <tr><th scope="row"><code>Isi respons</code></th><td>HTML</td><td>Halaman yang membuka kembali aplikasi LabCheckIn setelah checkout.</td></tr>
+                  </tbody>
+                </table>
+              </div>
               <figure class="example">
                 <figcaption>
                   <span>Contoh respons (cuplikan HTML)</span>
@@ -319,27 +362,26 @@ Content-Type: text/html; charset=utf-8
           <div class="endpoint">
             <p class="access">Aslab · 200</p>
             <p>Membuat kelas. <code>labId</code> dan <code>aslabId</code> opsional. Gunakan bilangan bulat untuk <code>fineAmount</code> (minimal 1) dan <code>gracePeriodMinutes</code> (minimal 0). Respons berisi <code>data.classId</code>.</p>
-            <h3>Input</h3>
-            <div class="table-scroll" tabindex="0" role="region" aria-label="Tabel input">
-              <table>
-                <thead><tr><th scope="col">Input</th><th scope="col">Letak dan tipe</th><th scope="col">Ketentuan</th><th scope="col">Kegunaan</th></tr></thead>
-                <tbody>
-                  <tr><th scope="row"><code>Authorization</code></th><td>Header · string</td><td>Wajib</td><td>Kirim Bearer diikuti ID token Firebase pengguna.</td></tr>
-                  <tr><th scope="row"><code>Content-Type</code></th><td>Header · string</td><td>Wajib</td><td>Gunakan application/json untuk isi permintaan JSON.</td></tr>
-                  <tr><th scope="row"><code>name</code></th><td>JSON · string</td><td>Wajib</td><td>Nama kelas yang ditampilkan. Maksimal 200 karakter.</td></tr>
-                  <tr><th scope="row"><code>code</code></th><td>JSON · string</td><td>Wajib</td><td>Kode unik di antara kelas aktif. Maksimal 64 karakter setelah spasi di tepi dihapus.</td></tr>
-                  <tr><th scope="row"><code>course</code></th><td>JSON · string</td><td>Wajib</td><td>Nama mata kuliah. Maksimal 200 karakter.</td></tr>
-                  <tr><th scope="row"><code>assistantId</code></th><td>JSON · string</td><td>Wajib</td><td>UID Asprak aktif yang mengampu kelas.</td></tr>
-                  <tr><th scope="row"><code>labId</code></th><td>JSON · string atau null</td><td>Opsional</td><td>ID lab aktif yang ditautkan ke kelas. Gunakan null untuk tanpa tautan.</td></tr>
-                  <tr><th scope="row"><code>aslabId</code></th><td>JSON · string atau null</td><td>Opsional</td><td>UID Aslab yang ditautkan ke kelas. Gunakan null untuk tanpa tautan.</td></tr>
-                  <tr><th scope="row"><code>fineAmount</code></th><td>JSON · integer</td><td>Wajib</td><td>Nominal denda keterlambatan dalam rupiah. Minimal 1.</td></tr>
-                  <tr><th scope="row"><code>gracePeriodMinutes</code></th><td>JSON · integer</td><td>Wajib</td><td>Toleransi keterlambatan dalam menit. Minimal 0.</td></tr>
-                  <tr><th scope="row"><code>isArchived</code></th><td>JSON · boolean</td><td>Opsional</td><td>Status awal arsip. Gunakan false jika dikirim.</td></tr>
-                </tbody>
-              </table>
-            </div>
-            <h3>Contoh HTTP</h3>
-            <div class="examples">
+            <div class="message-section">
+              <h3>Request</h3>
+              <div class="table-scroll request-table" tabindex="0" role="region" aria-label="Tabel request">
+                <table>
+                  <thead><tr><th scope="col">Nama</th><th scope="col">Letak</th><th scope="col">Tipe</th><th scope="col">Ketentuan</th><th scope="col">Deskripsi</th></tr></thead>
+                  <tbody>
+                    <tr><th scope="row"><code>Authorization</code></th><td>Header</td><td>string</td><td>Wajib</td><td>Kirim Bearer diikuti ID token Firebase pengguna.</td></tr>
+                    <tr><th scope="row"><code>Content-Type</code></th><td>Header</td><td>string</td><td>Wajib</td><td>Gunakan application/json untuk isi permintaan JSON.</td></tr>
+                    <tr><th scope="row"><code>name</code></th><td>JSON</td><td>string</td><td>Wajib</td><td>Nama kelas yang ditampilkan. Maksimal 200 karakter.</td></tr>
+                    <tr><th scope="row"><code>code</code></th><td>JSON</td><td>string</td><td>Wajib</td><td>Kode unik di antara kelas aktif. Maksimal 64 karakter setelah spasi di tepi dihapus.</td></tr>
+                    <tr><th scope="row"><code>course</code></th><td>JSON</td><td>string</td><td>Wajib</td><td>Nama mata kuliah. Maksimal 200 karakter.</td></tr>
+                    <tr><th scope="row"><code>assistantId</code></th><td>JSON</td><td>string</td><td>Wajib</td><td>UID Asprak aktif yang mengampu kelas.</td></tr>
+                    <tr><th scope="row"><code>labId</code></th><td>JSON</td><td>string atau null</td><td>Opsional</td><td>ID lab aktif yang ditautkan ke kelas. Gunakan null untuk tanpa tautan.</td></tr>
+                    <tr><th scope="row"><code>aslabId</code></th><td>JSON</td><td>string atau null</td><td>Opsional</td><td>UID Aslab yang ditautkan ke kelas. Gunakan null untuk tanpa tautan.</td></tr>
+                    <tr><th scope="row"><code>fineAmount</code></th><td>JSON</td><td>integer</td><td>Wajib</td><td>Nominal denda keterlambatan dalam rupiah. Minimal 1.</td></tr>
+                    <tr><th scope="row"><code>gracePeriodMinutes</code></th><td>JSON</td><td>integer</td><td>Wajib</td><td>Toleransi keterlambatan dalam menit. Minimal 0.</td></tr>
+                    <tr><th scope="row"><code>isArchived</code></th><td>JSON</td><td>boolean</td><td>Opsional</td><td>Status awal arsip. Gunakan false jika dikirim.</td></tr>
+                  </tbody>
+                </table>
+              </div>
               <figure class="example">
                 <figcaption>
                   <span>Contoh permintaan</span>
@@ -360,6 +402,19 @@ Content-Type: application/json
   "gracePeriodMinutes": 10
 }</code></pre>
               </figure>
+            </div>
+            <div class="message-section">
+              <h3>Response</h3>
+              <div class="table-scroll response-table" tabindex="0" role="region" aria-label="Tabel response">
+                <table>
+                  <thead><tr><th scope="col">Nama</th><th scope="col">Tipe</th><th scope="col">Deskripsi</th></tr></thead>
+                  <tbody>
+                    <tr><th scope="row"><code>ok</code></th><td>boolean</td><td>Bernilai true jika operasi berhasil.</td></tr>
+                    <tr><th scope="row"><code>data</code></th><td>object</td><td>Hasil operasi.</td></tr>
+                    <tr><th scope="row"><code>data.classId</code></th><td>string</td><td>ID dokumen kelas yang dibuat.</td></tr>
+                  </tbody>
+                </table>
+              </div>
               <figure class="example">
                 <figcaption>
                   <span>Contoh respons</span>
@@ -387,28 +442,27 @@ Content-Type: application/json; charset=utf-8
           <div class="endpoint">
             <p class="access">Aslab · 204</p>
             <p>Kirim kolom yang ingin diubah. <code>{"isArchived":true}</code> mengarsipkan kelas. <code>labId</code> atau <code>aslabId</code> dapat diisi <code>null</code> untuk melepas tautannya.</p>
-            <h3>Input</h3>
-            <div class="table-scroll" tabindex="0" role="region" aria-label="Tabel input">
-              <table>
-                <thead><tr><th scope="col">Input</th><th scope="col">Letak dan tipe</th><th scope="col">Ketentuan</th><th scope="col">Kegunaan</th></tr></thead>
-                <tbody>
-                  <tr><th scope="row"><code>Authorization</code></th><td>Header · string</td><td>Wajib</td><td>Kirim Bearer diikuti ID token Firebase pengguna.</td></tr>
-                  <tr><th scope="row"><code>Content-Type</code></th><td>Header · string</td><td>Wajib</td><td>Gunakan application/json untuk isi permintaan JSON.</td></tr>
-                  <tr><th scope="row"><code>classId</code></th><td>Path · string</td><td>Wajib</td><td>ID kelas yang akan diubah.</td></tr>
-                  <tr><th scope="row"><code>name</code></th><td>JSON · string</td><td>Opsional</td><td>Nama kelas yang ditampilkan. Maksimal 200 karakter.</td></tr>
-                  <tr><th scope="row"><code>code</code></th><td>JSON · string</td><td>Opsional</td><td>Kode unik di antara kelas aktif. Maksimal 64 karakter setelah spasi di tepi dihapus.</td></tr>
-                  <tr><th scope="row"><code>course</code></th><td>JSON · string</td><td>Opsional</td><td>Nama mata kuliah. Maksimal 200 karakter.</td></tr>
-                  <tr><th scope="row"><code>assistantId</code></th><td>JSON · string</td><td>Opsional</td><td>UID Asprak aktif yang mengampu kelas.</td></tr>
-                  <tr><th scope="row"><code>labId</code></th><td>JSON · string atau null</td><td>Opsional</td><td>ID lab aktif yang ditautkan ke kelas. Gunakan null untuk tanpa tautan.</td></tr>
-                  <tr><th scope="row"><code>aslabId</code></th><td>JSON · string atau null</td><td>Opsional</td><td>UID Aslab yang ditautkan ke kelas. Gunakan null untuk tanpa tautan.</td></tr>
-                  <tr><th scope="row"><code>fineAmount</code></th><td>JSON · integer</td><td>Opsional</td><td>Nominal denda keterlambatan dalam rupiah. Minimal 1.</td></tr>
-                  <tr><th scope="row"><code>gracePeriodMinutes</code></th><td>JSON · integer</td><td>Opsional</td><td>Toleransi keterlambatan dalam menit. Minimal 0.</td></tr>
-                  <tr><th scope="row"><code>isArchived</code></th><td>JSON · boolean</td><td>Opsional</td><td>Gunakan true untuk mengarsipkan kelas aktif.</td></tr>
-                </tbody>
-              </table>
-            </div>
-            <h3>Contoh HTTP</h3>
-            <div class="examples">
+            <div class="message-section">
+              <h3>Request</h3>
+              <div class="table-scroll request-table" tabindex="0" role="region" aria-label="Tabel request">
+                <table>
+                  <thead><tr><th scope="col">Nama</th><th scope="col">Letak</th><th scope="col">Tipe</th><th scope="col">Ketentuan</th><th scope="col">Deskripsi</th></tr></thead>
+                  <tbody>
+                    <tr><th scope="row"><code>Authorization</code></th><td>Header</td><td>string</td><td>Wajib</td><td>Kirim Bearer diikuti ID token Firebase pengguna.</td></tr>
+                    <tr><th scope="row"><code>Content-Type</code></th><td>Header</td><td>string</td><td>Wajib</td><td>Gunakan application/json untuk isi permintaan JSON.</td></tr>
+                    <tr><th scope="row"><code>classId</code></th><td>Path</td><td>string</td><td>Wajib</td><td>ID kelas yang akan diubah.</td></tr>
+                    <tr><th scope="row"><code>name</code></th><td>JSON</td><td>string</td><td>Opsional</td><td>Nama kelas yang ditampilkan. Maksimal 200 karakter.</td></tr>
+                    <tr><th scope="row"><code>code</code></th><td>JSON</td><td>string</td><td>Opsional</td><td>Kode unik di antara kelas aktif. Maksimal 64 karakter setelah spasi di tepi dihapus.</td></tr>
+                    <tr><th scope="row"><code>course</code></th><td>JSON</td><td>string</td><td>Opsional</td><td>Nama mata kuliah. Maksimal 200 karakter.</td></tr>
+                    <tr><th scope="row"><code>assistantId</code></th><td>JSON</td><td>string</td><td>Opsional</td><td>UID Asprak aktif yang mengampu kelas.</td></tr>
+                    <tr><th scope="row"><code>labId</code></th><td>JSON</td><td>string atau null</td><td>Opsional</td><td>ID lab aktif yang ditautkan ke kelas. Gunakan null untuk tanpa tautan.</td></tr>
+                    <tr><th scope="row"><code>aslabId</code></th><td>JSON</td><td>string atau null</td><td>Opsional</td><td>UID Aslab yang ditautkan ke kelas. Gunakan null untuk tanpa tautan.</td></tr>
+                    <tr><th scope="row"><code>fineAmount</code></th><td>JSON</td><td>integer</td><td>Opsional</td><td>Nominal denda keterlambatan dalam rupiah. Minimal 1.</td></tr>
+                    <tr><th scope="row"><code>gracePeriodMinutes</code></th><td>JSON</td><td>integer</td><td>Opsional</td><td>Toleransi keterlambatan dalam menit. Minimal 0.</td></tr>
+                    <tr><th scope="row"><code>isArchived</code></th><td>JSON</td><td>boolean</td><td>Opsional</td><td>Gunakan true untuk mengarsipkan kelas aktif.</td></tr>
+                  </tbody>
+                </table>
+              </div>
               <figure class="example">
                 <figcaption>
                   <span>Contoh permintaan</span>
@@ -423,6 +477,17 @@ Content-Type: application/json
   "gracePeriodMinutes": 15
 }</code></pre>
               </figure>
+            </div>
+            <div class="message-section">
+              <h3>Response</h3>
+              <div class="table-scroll response-table" tabindex="0" role="region" aria-label="Tabel response">
+                <table>
+                  <thead><tr><th scope="col">Nama</th><th scope="col">Tipe</th><th scope="col">Deskripsi</th></tr></thead>
+                  <tbody>
+                    <tr><th scope="row"><code>Isi respons</code></th><td>—</td><td>HTTP 204 No Content. Server tidak mengirim isi respons.</td></tr>
+                  </tbody>
+                </table>
+              </div>
               <figure class="example">
                 <figcaption>
                   <span>Contoh respons</span>
@@ -431,7 +496,6 @@ Content-Type: application/json
                 <pre tabindex="0"><code>HTTP/1.1 204 No Content</code></pre>
               </figure>
             </div>
-            <p class="example-note">Respons <code>204</code> tidak memiliki isi.</p>
           </div>
         </details>
         <details>
@@ -443,26 +507,25 @@ Content-Type: application/json
           <div class="endpoint">
             <p class="access">Aslab · 200</p>
             <p>Membuat laboratorium dan mengembalikan <code>data.labId</code>. Kirim <code>latitude</code> dan <code>longitude</code> sebagai pasangan angka. <code>isActive</code> bernilai <code>true</code> secara bawaan. <code>capacity</code> (bilangan bulat positif) dan <code>description</code> (teks) opsional.</p>
-            <h3>Input</h3>
-            <div class="table-scroll" tabindex="0" role="region" aria-label="Tabel input">
-              <table>
-                <thead><tr><th scope="col">Input</th><th scope="col">Letak dan tipe</th><th scope="col">Ketentuan</th><th scope="col">Kegunaan</th></tr></thead>
-                <tbody>
-                  <tr><th scope="row"><code>Authorization</code></th><td>Header · string</td><td>Wajib</td><td>Kirim Bearer diikuti ID token Firebase pengguna.</td></tr>
-                  <tr><th scope="row"><code>Content-Type</code></th><td>Header · string</td><td>Wajib</td><td>Gunakan application/json untuk isi permintaan JSON.</td></tr>
-                  <tr><th scope="row"><code>name</code></th><td>JSON · string</td><td>Wajib</td><td>Nama laboratorium yang ditampilkan. Maksimal 200 karakter.</td></tr>
-                  <tr><th scope="row"><code>geotagId</code></th><td>JSON · string</td><td>Wajib</td><td>ID geotag unik di antara lab aktif. Maksimal 10 karakter.</td></tr>
-                  <tr><th scope="row"><code>latitude</code></th><td>JSON · number</td><td>Wajib</td><td>Lintang titik pusat presensi, dari −90 sampai 90 derajat.</td></tr>
-                  <tr><th scope="row"><code>longitude</code></th><td>JSON · number</td><td>Wajib</td><td>Bujur titik pusat presensi, dari −180 sampai 180 derajat.</td></tr>
-                  <tr><th scope="row"><code>radiusMeters</code></th><td>JSON · number</td><td>Wajib</td><td>Radius area yang diterima untuk check-in, dalam meter. Harus lebih dari 0.</td></tr>
-                  <tr><th scope="row"><code>isActive</code></th><td>JSON · boolean</td><td>Opsional</td><td>Menentukan apakah lab dapat dipakai. Nilai awal bawaan true.</td></tr>
-                  <tr><th scope="row"><code>capacity</code></th><td>JSON · integer atau null</td><td>Opsional</td><td>Kapasitas lab. Minimal 1. Gunakan null untuk menghapus nilainya.</td></tr>
-                  <tr><th scope="row"><code>description</code></th><td>JSON · string atau null</td><td>Opsional</td><td>Keterangan tambahan. Gunakan null untuk menghapus nilainya.</td></tr>
-                </tbody>
-              </table>
-            </div>
-            <h3>Contoh HTTP</h3>
-            <div class="examples">
+            <div class="message-section">
+              <h3>Request</h3>
+              <div class="table-scroll request-table" tabindex="0" role="region" aria-label="Tabel request">
+                <table>
+                  <thead><tr><th scope="col">Nama</th><th scope="col">Letak</th><th scope="col">Tipe</th><th scope="col">Ketentuan</th><th scope="col">Deskripsi</th></tr></thead>
+                  <tbody>
+                    <tr><th scope="row"><code>Authorization</code></th><td>Header</td><td>string</td><td>Wajib</td><td>Kirim Bearer diikuti ID token Firebase pengguna.</td></tr>
+                    <tr><th scope="row"><code>Content-Type</code></th><td>Header</td><td>string</td><td>Wajib</td><td>Gunakan application/json untuk isi permintaan JSON.</td></tr>
+                    <tr><th scope="row"><code>name</code></th><td>JSON</td><td>string</td><td>Wajib</td><td>Nama laboratorium yang ditampilkan. Maksimal 200 karakter.</td></tr>
+                    <tr><th scope="row"><code>geotagId</code></th><td>JSON</td><td>string</td><td>Wajib</td><td>ID geotag unik di antara lab aktif. Maksimal 10 karakter.</td></tr>
+                    <tr><th scope="row"><code>latitude</code></th><td>JSON</td><td>number</td><td>Wajib</td><td>Lintang titik pusat presensi, dari −90 sampai 90 derajat.</td></tr>
+                    <tr><th scope="row"><code>longitude</code></th><td>JSON</td><td>number</td><td>Wajib</td><td>Bujur titik pusat presensi, dari −180 sampai 180 derajat.</td></tr>
+                    <tr><th scope="row"><code>radiusMeters</code></th><td>JSON</td><td>number</td><td>Wajib</td><td>Radius area yang diterima untuk check-in, dalam meter. Harus lebih dari 0.</td></tr>
+                    <tr><th scope="row"><code>isActive</code></th><td>JSON</td><td>boolean</td><td>Opsional</td><td>Menentukan apakah lab dapat dipakai. Nilai awal bawaan true.</td></tr>
+                    <tr><th scope="row"><code>capacity</code></th><td>JSON</td><td>integer atau null</td><td>Opsional</td><td>Kapasitas lab. Minimal 1. Gunakan null untuk menghapus nilainya.</td></tr>
+                    <tr><th scope="row"><code>description</code></th><td>JSON</td><td>string atau null</td><td>Opsional</td><td>Keterangan tambahan. Gunakan null untuk menghapus nilainya.</td></tr>
+                  </tbody>
+                </table>
+              </div>
               <figure class="example">
                 <figcaption>
                   <span>Contoh permintaan</span>
@@ -481,6 +544,19 @@ Content-Type: application/json
   "radiusMeters": 40
 }</code></pre>
               </figure>
+            </div>
+            <div class="message-section">
+              <h3>Response</h3>
+              <div class="table-scroll response-table" tabindex="0" role="region" aria-label="Tabel response">
+                <table>
+                  <thead><tr><th scope="col">Nama</th><th scope="col">Tipe</th><th scope="col">Deskripsi</th></tr></thead>
+                  <tbody>
+                    <tr><th scope="row"><code>ok</code></th><td>boolean</td><td>Bernilai true jika operasi berhasil.</td></tr>
+                    <tr><th scope="row"><code>data</code></th><td>object</td><td>Hasil operasi.</td></tr>
+                    <tr><th scope="row"><code>data.labId</code></th><td>string</td><td>ID dokumen laboratorium yang dibuat.</td></tr>
+                  </tbody>
+                </table>
+              </div>
               <figure class="example">
                 <figcaption>
                   <span>Contoh respons</span>
@@ -508,27 +584,26 @@ Content-Type: application/json; charset=utf-8
           <div class="endpoint">
             <p class="access">Aslab · 204</p>
             <p>Kirim kolom yang ingin diubah. Untuk memperbarui koordinat, kirim kedua angka koordinat. Isi <code>capacity</code> atau <code>description</code> dengan <code>null</code> untuk menghapus nilainya. Laboratorium yang dinonaktifkan tetap tertaut ke sesi, tetapi operasi presensi sesi tersebut ditolak.</p>
-            <h3>Input</h3>
-            <div class="table-scroll" tabindex="0" role="region" aria-label="Tabel input">
-              <table>
-                <thead><tr><th scope="col">Input</th><th scope="col">Letak dan tipe</th><th scope="col">Ketentuan</th><th scope="col">Kegunaan</th></tr></thead>
-                <tbody>
-                  <tr><th scope="row"><code>Authorization</code></th><td>Header · string</td><td>Wajib</td><td>Kirim Bearer diikuti ID token Firebase pengguna.</td></tr>
-                  <tr><th scope="row"><code>Content-Type</code></th><td>Header · string</td><td>Wajib</td><td>Gunakan application/json untuk isi permintaan JSON.</td></tr>
-                  <tr><th scope="row"><code>labId</code></th><td>Path · string</td><td>Wajib</td><td>ID lab yang akan diubah.</td></tr>
-                  <tr><th scope="row"><code>name</code></th><td>JSON · string</td><td>Opsional</td><td>Nama laboratorium yang ditampilkan. Maksimal 200 karakter.</td></tr>
-                  <tr><th scope="row"><code>geotagId</code></th><td>JSON · string</td><td>Opsional</td><td>ID geotag unik di antara lab aktif. Maksimal 10 karakter.</td></tr>
-                  <tr><th scope="row"><code>latitude</code></th><td>JSON · number</td><td>Wajib berpasangan</td><td>Lintang titik pusat presensi, dari −90 sampai 90 derajat.</td></tr>
-                  <tr><th scope="row"><code>longitude</code></th><td>JSON · number</td><td>Wajib berpasangan</td><td>Bujur titik pusat presensi, dari −180 sampai 180 derajat.</td></tr>
-                  <tr><th scope="row"><code>radiusMeters</code></th><td>JSON · number</td><td>Opsional</td><td>Radius area yang diterima untuk check-in, dalam meter. Harus lebih dari 0.</td></tr>
-                  <tr><th scope="row"><code>isActive</code></th><td>JSON · boolean</td><td>Opsional</td><td>Menentukan apakah lab dapat dipakai. Nilai awal bawaan true.</td></tr>
-                  <tr><th scope="row"><code>capacity</code></th><td>JSON · integer atau null</td><td>Opsional</td><td>Kapasitas lab. Minimal 1. Gunakan null untuk menghapus nilainya.</td></tr>
-                  <tr><th scope="row"><code>description</code></th><td>JSON · string atau null</td><td>Opsional</td><td>Keterangan tambahan. Gunakan null untuk menghapus nilainya.</td></tr>
-                </tbody>
-              </table>
-            </div>
-            <h3>Contoh HTTP</h3>
-            <div class="examples">
+            <div class="message-section">
+              <h3>Request</h3>
+              <div class="table-scroll request-table" tabindex="0" role="region" aria-label="Tabel request">
+                <table>
+                  <thead><tr><th scope="col">Nama</th><th scope="col">Letak</th><th scope="col">Tipe</th><th scope="col">Ketentuan</th><th scope="col">Deskripsi</th></tr></thead>
+                  <tbody>
+                    <tr><th scope="row"><code>Authorization</code></th><td>Header</td><td>string</td><td>Wajib</td><td>Kirim Bearer diikuti ID token Firebase pengguna.</td></tr>
+                    <tr><th scope="row"><code>Content-Type</code></th><td>Header</td><td>string</td><td>Wajib</td><td>Gunakan application/json untuk isi permintaan JSON.</td></tr>
+                    <tr><th scope="row"><code>labId</code></th><td>Path</td><td>string</td><td>Wajib</td><td>ID lab yang akan diubah.</td></tr>
+                    <tr><th scope="row"><code>name</code></th><td>JSON</td><td>string</td><td>Opsional</td><td>Nama laboratorium yang ditampilkan. Maksimal 200 karakter.</td></tr>
+                    <tr><th scope="row"><code>geotagId</code></th><td>JSON</td><td>string</td><td>Opsional</td><td>ID geotag unik di antara lab aktif. Maksimal 10 karakter.</td></tr>
+                    <tr><th scope="row"><code>latitude</code></th><td>JSON</td><td>number</td><td>Wajib berpasangan</td><td>Lintang titik pusat presensi, dari −90 sampai 90 derajat.</td></tr>
+                    <tr><th scope="row"><code>longitude</code></th><td>JSON</td><td>number</td><td>Wajib berpasangan</td><td>Bujur titik pusat presensi, dari −180 sampai 180 derajat.</td></tr>
+                    <tr><th scope="row"><code>radiusMeters</code></th><td>JSON</td><td>number</td><td>Opsional</td><td>Radius area yang diterima untuk check-in, dalam meter. Harus lebih dari 0.</td></tr>
+                    <tr><th scope="row"><code>isActive</code></th><td>JSON</td><td>boolean</td><td>Opsional</td><td>Menentukan apakah lab dapat dipakai. Nilai awal bawaan true.</td></tr>
+                    <tr><th scope="row"><code>capacity</code></th><td>JSON</td><td>integer atau null</td><td>Opsional</td><td>Kapasitas lab. Minimal 1. Gunakan null untuk menghapus nilainya.</td></tr>
+                    <tr><th scope="row"><code>description</code></th><td>JSON</td><td>string atau null</td><td>Opsional</td><td>Keterangan tambahan. Gunakan null untuk menghapus nilainya.</td></tr>
+                  </tbody>
+                </table>
+              </div>
               <figure class="example">
                 <figcaption>
                   <span>Contoh permintaan</span>
@@ -544,6 +619,17 @@ Content-Type: application/json
   "capacity": null
 }</code></pre>
               </figure>
+            </div>
+            <div class="message-section">
+              <h3>Response</h3>
+              <div class="table-scroll response-table" tabindex="0" role="region" aria-label="Tabel response">
+                <table>
+                  <thead><tr><th scope="col">Nama</th><th scope="col">Tipe</th><th scope="col">Deskripsi</th></tr></thead>
+                  <tbody>
+                    <tr><th scope="row"><code>Isi respons</code></th><td>—</td><td>HTTP 204 No Content. Server tidak mengirim isi respons.</td></tr>
+                  </tbody>
+                </table>
+              </div>
               <figure class="example">
                 <figcaption>
                   <span>Contoh respons</span>
@@ -552,7 +638,6 @@ Content-Type: application/json
                 <pre tabindex="0"><code>HTTP/1.1 204 No Content</code></pre>
               </figure>
             </div>
-            <p class="example-note">Respons <code>204</code> tidak memiliki isi.</p>
           </div>
         </details>
         <details>
@@ -564,18 +649,17 @@ Content-Type: application/json
           <div class="endpoint">
             <p class="access">Aslab · 204</p>
             <p>Menghapus laboratorium dan usulan jadwal berstatus <code>pending</code> yang memilih lab tersebut. Jika kelas, sesi, denda, atau transaksi pembayaran masih merujuk ke lab, API mengembalikan <code>409 CONFLICT</code>.</p>
-            <h3>Input</h3>
-            <div class="table-scroll" tabindex="0" role="region" aria-label="Tabel input">
-              <table>
-                <thead><tr><th scope="col">Input</th><th scope="col">Letak dan tipe</th><th scope="col">Ketentuan</th><th scope="col">Kegunaan</th></tr></thead>
-                <tbody>
-                  <tr><th scope="row"><code>Authorization</code></th><td>Header · string</td><td>Wajib</td><td>Kirim Bearer diikuti ID token Firebase pengguna.</td></tr>
-                  <tr><th scope="row"><code>labId</code></th><td>Path · string</td><td>Wajib</td><td>ID lab yang akan dihapus. Lab harus bebas dari referensi kelas, sesi, denda, dan transaksi.</td></tr>
-                </tbody>
-              </table>
-            </div>
-            <h3>Contoh HTTP</h3>
-            <div class="examples">
+            <div class="message-section">
+              <h3>Request</h3>
+              <div class="table-scroll request-table" tabindex="0" role="region" aria-label="Tabel request">
+                <table>
+                  <thead><tr><th scope="col">Nama</th><th scope="col">Letak</th><th scope="col">Tipe</th><th scope="col">Ketentuan</th><th scope="col">Deskripsi</th></tr></thead>
+                  <tbody>
+                    <tr><th scope="row"><code>Authorization</code></th><td>Header</td><td>string</td><td>Wajib</td><td>Kirim Bearer diikuti ID token Firebase pengguna.</td></tr>
+                    <tr><th scope="row"><code>labId</code></th><td>Path</td><td>string</td><td>Wajib</td><td>ID lab yang akan dihapus. Lab harus bebas dari referensi kelas, sesi, denda, dan transaksi.</td></tr>
+                  </tbody>
+                </table>
+              </div>
               <figure class="example">
                 <figcaption>
                   <span>Contoh permintaan</span>
@@ -585,6 +669,17 @@ Content-Type: application/json
 Host: 127.0.0.1:3000
 Authorization: Bearer &lt;firebase-id-token&gt;</code></pre>
               </figure>
+            </div>
+            <div class="message-section">
+              <h3>Response</h3>
+              <div class="table-scroll response-table" tabindex="0" role="region" aria-label="Tabel response">
+                <table>
+                  <thead><tr><th scope="col">Nama</th><th scope="col">Tipe</th><th scope="col">Deskripsi</th></tr></thead>
+                  <tbody>
+                    <tr><th scope="row"><code>Isi respons</code></th><td>—</td><td>HTTP 204 No Content. Server tidak mengirim isi respons.</td></tr>
+                  </tbody>
+                </table>
+              </div>
               <figure class="example">
                 <figcaption>
                   <span>Contoh respons</span>
@@ -593,7 +688,6 @@ Authorization: Bearer &lt;firebase-id-token&gt;</code></pre>
                 <pre tabindex="0"><code>HTTP/1.1 204 No Content</code></pre>
               </figure>
             </div>
-            <p class="example-note">Respons <code>204</code> tidak memiliki isi.</p>
           </div>
         </details>
       </section>
@@ -610,23 +704,22 @@ Authorization: Bearer &lt;firebase-id-token&gt;</code></pre>
           <div class="endpoint">
             <p class="access">Aslab atau Asprak yang ditugaskan · 200</p>
             <p>Memeriksa ketersediaan tanpa memesan ruang. Kirim <code>classId</code>, <code>startsAt</code>, <code>endsAt</code>, serta <code>labId</code> atau <code>room</code>. Untuk data lama, <code>room</code> dicocokkan dengan nama ruang secara persis. Hasilnya berupa boolean pada <code>data.available</code>.</p>
-            <h3>Input</h3>
-            <div class="table-scroll" tabindex="0" role="region" aria-label="Tabel input">
-              <table>
-                <thead><tr><th scope="col">Input</th><th scope="col">Letak dan tipe</th><th scope="col">Ketentuan</th><th scope="col">Kegunaan</th></tr></thead>
-                <tbody>
-                  <tr><th scope="row"><code>Authorization</code></th><td>Header · string</td><td>Wajib</td><td>Kirim Bearer diikuti ID token Firebase pengguna.</td></tr>
-                  <tr><th scope="row"><code>Content-Type</code></th><td>Header · string</td><td>Wajib</td><td>Gunakan application/json untuk isi permintaan JSON.</td></tr>
-                  <tr><th scope="row"><code>classId</code></th><td>JSON · string</td><td>Wajib</td><td>ID kelas yang memakai laboratorium.</td></tr>
-                  <tr><th scope="row"><code>startsAt</code></th><td>JSON · string (ISO 8601 UTC)</td><td>Wajib</td><td>Waktu mulai jadwal. Gunakan milidetik dan akhiran Z.</td></tr>
-                  <tr><th scope="row"><code>endsAt</code></th><td>JSON · string (ISO 8601 UTC)</td><td>Wajib</td><td>Waktu selesai jadwal. Harus sesudah waktu mulai.</td></tr>
-                  <tr><th scope="row"><code>labId</code></th><td>JSON · string</td><td>Pilih satu</td><td>ID lab aktif yang diperiksa.</td></tr>
-                  <tr><th scope="row"><code>room</code></th><td>JSON · string</td><td>Pilih satu</td><td>Nama ruang untuk data lama. Harus cocok persis, maksimal 200 karakter.</td></tr>
-                </tbody>
-              </table>
-            </div>
-            <h3>Contoh HTTP</h3>
-            <div class="examples">
+            <div class="message-section">
+              <h3>Request</h3>
+              <div class="table-scroll request-table" tabindex="0" role="region" aria-label="Tabel request">
+                <table>
+                  <thead><tr><th scope="col">Nama</th><th scope="col">Letak</th><th scope="col">Tipe</th><th scope="col">Ketentuan</th><th scope="col">Deskripsi</th></tr></thead>
+                  <tbody>
+                    <tr><th scope="row"><code>Authorization</code></th><td>Header</td><td>string</td><td>Wajib</td><td>Kirim Bearer diikuti ID token Firebase pengguna.</td></tr>
+                    <tr><th scope="row"><code>Content-Type</code></th><td>Header</td><td>string</td><td>Wajib</td><td>Gunakan application/json untuk isi permintaan JSON.</td></tr>
+                    <tr><th scope="row"><code>classId</code></th><td>JSON</td><td>string</td><td>Wajib</td><td>ID kelas yang memakai laboratorium.</td></tr>
+                    <tr><th scope="row"><code>startsAt</code></th><td>JSON</td><td>string (ISO 8601 UTC)</td><td>Wajib</td><td>Waktu mulai jadwal. Gunakan milidetik dan akhiran Z.</td></tr>
+                    <tr><th scope="row"><code>endsAt</code></th><td>JSON</td><td>string (ISO 8601 UTC)</td><td>Wajib</td><td>Waktu selesai jadwal. Harus sesudah waktu mulai.</td></tr>
+                    <tr><th scope="row"><code>labId</code></th><td>JSON</td><td>string</td><td>Pilih satu</td><td>ID lab aktif yang diperiksa.</td></tr>
+                    <tr><th scope="row"><code>room</code></th><td>JSON</td><td>string</td><td>Pilih satu</td><td>Nama ruang untuk data lama. Harus cocok persis, maksimal 200 karakter.</td></tr>
+                  </tbody>
+                </table>
+              </div>
               <figure class="example">
                 <figcaption>
                   <span>Contoh permintaan</span>
@@ -644,6 +737,19 @@ Content-Type: application/json
   "endsAt": "2027-01-20T04:00:00.000Z"
 }</code></pre>
               </figure>
+            </div>
+            <div class="message-section">
+              <h3>Response</h3>
+              <div class="table-scroll response-table" tabindex="0" role="region" aria-label="Tabel response">
+                <table>
+                  <thead><tr><th scope="col">Nama</th><th scope="col">Tipe</th><th scope="col">Deskripsi</th></tr></thead>
+                  <tbody>
+                    <tr><th scope="row"><code>ok</code></th><td>boolean</td><td>Bernilai true jika operasi berhasil.</td></tr>
+                    <tr><th scope="row"><code>data</code></th><td>object</td><td>Hasil operasi.</td></tr>
+                    <tr><th scope="row"><code>data.available</code></th><td>boolean</td><td>Bernilai true jika ruangan tersedia pada rentang waktu yang diminta.</td></tr>
+                  </tbody>
+                </table>
+              </div>
               <figure class="example">
                 <figcaption>
                   <span>Contoh respons</span>
@@ -671,25 +777,24 @@ Content-Type: application/json; charset=utf-8
           <div class="endpoint">
             <p class="access">Aslab · 200</p>
             <p>Membuat sesi berstatus <code>not_open</code> dan mengembalikan <code>data.sessionId</code>. Untuk mencoba ulang setelah respons terputus, kirim data dan <code>requestId</code> yang sama. Gunakan ID baru jika datanya berubah. ID terdiri dari 16–128 huruf Latin, angka, garis bawah, atau tanda hubung.</p>
-            <h3>Input</h3>
-            <div class="table-scroll" tabindex="0" role="region" aria-label="Tabel input">
-              <table>
-                <thead><tr><th scope="col">Input</th><th scope="col">Letak dan tipe</th><th scope="col">Ketentuan</th><th scope="col">Kegunaan</th></tr></thead>
-                <tbody>
-                  <tr><th scope="row"><code>Authorization</code></th><td>Header · string</td><td>Wajib</td><td>Kirim Bearer diikuti ID token Firebase pengguna.</td></tr>
-                  <tr><th scope="row"><code>Content-Type</code></th><td>Header · string</td><td>Wajib</td><td>Gunakan application/json untuk isi permintaan JSON.</td></tr>
-                  <tr><th scope="row"><code>classId</code></th><td>JSON · string</td><td>Wajib</td><td>ID kelas yang memakai laboratorium.</td></tr>
-                  <tr><th scope="row"><code>labId</code></th><td>JSON · string</td><td>Wajib</td><td>ID laboratorium aktif yang akan dipakai.</td></tr>
-                  <tr><th scope="row"><code>title</code></th><td>JSON · string</td><td>Wajib</td><td>Judul sesi. Maksimal 200 karakter.</td></tr>
-                  <tr><th scope="row"><code>timeZone</code></th><td>JSON · string</td><td>Wajib</td><td>Label zona waktu sesi, misalnya Asia/Jakarta. Maksimal 100 karakter.</td></tr>
-                  <tr><th scope="row"><code>startsAt</code></th><td>JSON · string (ISO 8601 UTC)</td><td>Wajib</td><td>Waktu mulai jadwal. Gunakan milidetik dan akhiran Z.</td></tr>
-                  <tr><th scope="row"><code>endsAt</code></th><td>JSON · string (ISO 8601 UTC)</td><td>Wajib</td><td>Waktu selesai jadwal. Harus sesudah waktu mulai.</td></tr>
-                  <tr><th scope="row"><code>requestId</code></th><td>JSON · string</td><td>Wajib</td><td>ID permintaan untuk percobaan ulang. Gunakan 16–128 huruf A–Z atau a–z, angka, garis bawah, atau tanda hubung.</td></tr>
-                </tbody>
-              </table>
-            </div>
-            <h3>Contoh HTTP</h3>
-            <div class="examples">
+            <div class="message-section">
+              <h3>Request</h3>
+              <div class="table-scroll request-table" tabindex="0" role="region" aria-label="Tabel request">
+                <table>
+                  <thead><tr><th scope="col">Nama</th><th scope="col">Letak</th><th scope="col">Tipe</th><th scope="col">Ketentuan</th><th scope="col">Deskripsi</th></tr></thead>
+                  <tbody>
+                    <tr><th scope="row"><code>Authorization</code></th><td>Header</td><td>string</td><td>Wajib</td><td>Kirim Bearer diikuti ID token Firebase pengguna.</td></tr>
+                    <tr><th scope="row"><code>Content-Type</code></th><td>Header</td><td>string</td><td>Wajib</td><td>Gunakan application/json untuk isi permintaan JSON.</td></tr>
+                    <tr><th scope="row"><code>classId</code></th><td>JSON</td><td>string</td><td>Wajib</td><td>ID kelas yang memakai laboratorium.</td></tr>
+                    <tr><th scope="row"><code>labId</code></th><td>JSON</td><td>string</td><td>Wajib</td><td>ID laboratorium aktif yang akan dipakai.</td></tr>
+                    <tr><th scope="row"><code>title</code></th><td>JSON</td><td>string</td><td>Wajib</td><td>Judul sesi. Maksimal 200 karakter.</td></tr>
+                    <tr><th scope="row"><code>timeZone</code></th><td>JSON</td><td>string</td><td>Wajib</td><td>Label zona waktu sesi, misalnya Asia/Jakarta. Maksimal 100 karakter.</td></tr>
+                    <tr><th scope="row"><code>startsAt</code></th><td>JSON</td><td>string (ISO 8601 UTC)</td><td>Wajib</td><td>Waktu mulai jadwal. Gunakan milidetik dan akhiran Z.</td></tr>
+                    <tr><th scope="row"><code>endsAt</code></th><td>JSON</td><td>string (ISO 8601 UTC)</td><td>Wajib</td><td>Waktu selesai jadwal. Harus sesudah waktu mulai.</td></tr>
+                    <tr><th scope="row"><code>requestId</code></th><td>JSON</td><td>string</td><td>Wajib</td><td>ID permintaan untuk percobaan ulang. Gunakan 16–128 huruf A–Z atau a–z, angka, garis bawah, atau tanda hubung.</td></tr>
+                  </tbody>
+                </table>
+              </div>
               <figure class="example">
                 <figcaption>
                   <span>Contoh permintaan</span>
@@ -710,6 +815,19 @@ Content-Type: application/json
   "requestId": "buat-sesi-kelas123-20270120"
 }</code></pre>
               </figure>
+            </div>
+            <div class="message-section">
+              <h3>Response</h3>
+              <div class="table-scroll response-table" tabindex="0" role="region" aria-label="Tabel response">
+                <table>
+                  <thead><tr><th scope="col">Nama</th><th scope="col">Tipe</th><th scope="col">Deskripsi</th></tr></thead>
+                  <tbody>
+                    <tr><th scope="row"><code>ok</code></th><td>boolean</td><td>Bernilai true jika operasi berhasil.</td></tr>
+                    <tr><th scope="row"><code>data</code></th><td>object</td><td>Hasil operasi.</td></tr>
+                    <tr><th scope="row"><code>data.sessionId</code></th><td>string</td><td>ID sesi yang dibuat atau hasil percobaan ulang dengan requestId yang sama.</td></tr>
+                  </tbody>
+                </table>
+              </div>
               <figure class="example">
                 <figcaption>
                   <span>Contoh respons</span>
@@ -737,20 +855,19 @@ Content-Type: application/json; charset=utf-8
           <div class="endpoint">
             <p class="access">Asprak yang ditugaskan · 200</p>
             <p>Kirim <code>{}</code> untuk membuka sesi pada atau setelah waktu mulai. Sesi harus berstatus <code>not_open</code> dan terhubung ke kelas dan laboratorium yang aktif dengan area presensi yang valid. Respons berisi <code>data.status: "open"</code>, detail jadwal, dan jumlah pekerjaan notifikasi pada <code>data.notification.queuedJobs</code>. Asprak menutup sesi secara manual melalui alur Firestore.</p>
-            <h3>Input</h3>
-            <div class="table-scroll" tabindex="0" role="region" aria-label="Tabel input">
-              <table>
-                <thead><tr><th scope="col">Input</th><th scope="col">Letak dan tipe</th><th scope="col">Ketentuan</th><th scope="col">Kegunaan</th></tr></thead>
-                <tbody>
-                  <tr><th scope="row"><code>Authorization</code></th><td>Header · string</td><td>Wajib</td><td>Kirim Bearer diikuti ID token Firebase pengguna.</td></tr>
-                  <tr><th scope="row"><code>Content-Type</code></th><td>Header · string</td><td>Wajib</td><td>Gunakan application/json untuk isi permintaan JSON.</td></tr>
-                  <tr><th scope="row"><code>sessionId</code></th><td>Path · string</td><td>Wajib</td><td>ID dokumen sesi yang dituju.</td></tr>
-                  <tr><th scope="row"><code>(objek kosong)</code></th><td>JSON · object</td><td>Wajib</td><td>Kirim objek kosong untuk membuka sesi.</td></tr>
-                </tbody>
-              </table>
-            </div>
-            <h3>Contoh HTTP</h3>
-            <div class="examples">
+            <div class="message-section">
+              <h3>Request</h3>
+              <div class="table-scroll request-table" tabindex="0" role="region" aria-label="Tabel request">
+                <table>
+                  <thead><tr><th scope="col">Nama</th><th scope="col">Letak</th><th scope="col">Tipe</th><th scope="col">Ketentuan</th><th scope="col">Deskripsi</th></tr></thead>
+                  <tbody>
+                    <tr><th scope="row"><code>Authorization</code></th><td>Header</td><td>string</td><td>Wajib</td><td>Kirim Bearer diikuti ID token Firebase pengguna.</td></tr>
+                    <tr><th scope="row"><code>Content-Type</code></th><td>Header</td><td>string</td><td>Wajib</td><td>Gunakan application/json untuk isi permintaan JSON.</td></tr>
+                    <tr><th scope="row"><code>sessionId</code></th><td>Path</td><td>string</td><td>Wajib</td><td>ID dokumen sesi yang dituju.</td></tr>
+                    <tr><th scope="row"><code>(objek kosong)</code></th><td>JSON</td><td>object</td><td>Wajib</td><td>Kirim objek kosong untuk membuka sesi.</td></tr>
+                  </tbody>
+                </table>
+              </div>
               <figure class="example">
                 <figcaption>
                   <span>Contoh permintaan</span>
@@ -763,6 +880,30 @@ Content-Type: application/json
 
 {}</code></pre>
               </figure>
+            </div>
+            <div class="message-section">
+              <h3>Response</h3>
+              <div class="table-scroll response-table" tabindex="0" role="region" aria-label="Tabel response">
+                <table>
+                  <thead><tr><th scope="col">Nama</th><th scope="col">Tipe</th><th scope="col">Deskripsi</th></tr></thead>
+                  <tbody>
+                    <tr><th scope="row"><code>ok</code></th><td>boolean</td><td>Bernilai true jika operasi berhasil.</td></tr>
+                    <tr><th scope="row"><code>data</code></th><td>object</td><td>Hasil operasi.</td></tr>
+                    <tr><th scope="row"><code>data.sessionId</code></th><td>string</td><td>ID sesi yang dibuka.</td></tr>
+                    <tr><th scope="row"><code>data.classId</code></th><td>string</td><td>ID kelas yang memiliki sesi.</td></tr>
+                    <tr><th scope="row"><code>data.status</code></th><td>string</td><td>Status sesi setelah dibuka, yaitu open.</td></tr>
+                    <tr><th scope="row"><code>data.changed</code></th><td>boolean</td><td>Menunjukkan apakah status sesi berubah.</td></tr>
+                    <tr><th scope="row"><code>data.title</code></th><td>string</td><td>Judul sesi.</td></tr>
+                    <tr><th scope="row"><code>data.room</code></th><td>string</td><td>Nama ruang yang tercatat pada jadwal.</td></tr>
+                    <tr><th scope="row"><code>data.labId</code></th><td>string (opsional)</td><td>ID laboratorium yang tertaut ke jadwal.</td></tr>
+                    <tr><th scope="row"><code>data.timeZone</code></th><td>string</td><td>Zona waktu sesi, misalnya Asia/Jakarta.</td></tr>
+                    <tr><th scope="row"><code>data.startsAt</code></th><td>string (ISO 8601 UTC)</td><td>Waktu mulai sesi.</td></tr>
+                    <tr><th scope="row"><code>data.endsAt</code></th><td>string (ISO 8601 UTC)</td><td>Waktu selesai sesi.</td></tr>
+                    <tr><th scope="row"><code>data.notification</code></th><td>object</td><td>Ringkasan antrean pemberitahuan sesi.</td></tr>
+                    <tr><th scope="row"><code>data.notification.queuedJobs</code></th><td>integer</td><td>Jumlah pekerjaan notifikasi yang masuk antrean.</td></tr>
+                  </tbody>
+                </table>
+              </div>
               <figure class="example">
                 <figcaption>
                   <span>Contoh respons</span>
@@ -802,22 +943,21 @@ Content-Type: application/json; charset=utf-8
           <div class="endpoint">
             <p class="access">Asprak yang ditugaskan · 200</p>
             <p>Mengajukan perubahan jadwal untuk sesi yang belum pernah dibuka. Kirim setidaknya satu dari <code>labId</code>, <code>startsAt</code>, atau <code>endsAt</code>. Respons <code>data</code> berisi <code>requestId</code>, <code>sessionId</code>, dan <code>status: "pending"</code>. Jadwal sesi berubah setelah Aslab menyetujui usulan.</p>
-            <h3>Input</h3>
-            <div class="table-scroll" tabindex="0" role="region" aria-label="Tabel input">
-              <table>
-                <thead><tr><th scope="col">Input</th><th scope="col">Letak dan tipe</th><th scope="col">Ketentuan</th><th scope="col">Kegunaan</th></tr></thead>
-                <tbody>
-                  <tr><th scope="row"><code>Authorization</code></th><td>Header · string</td><td>Wajib</td><td>Kirim Bearer diikuti ID token Firebase pengguna.</td></tr>
-                  <tr><th scope="row"><code>Content-Type</code></th><td>Header · string</td><td>Wajib</td><td>Gunakan application/json untuk isi permintaan JSON.</td></tr>
-                  <tr><th scope="row"><code>sessionId</code></th><td>Path · string</td><td>Wajib</td><td>ID dokumen sesi yang dituju.</td></tr>
-                  <tr><th scope="row"><code>labId</code></th><td>JSON · string</td><td>Opsional</td><td>ID laboratorium aktif pengganti.</td></tr>
-                  <tr><th scope="row"><code>startsAt</code></th><td>JSON · string (ISO 8601 UTC)</td><td>Opsional</td><td>Waktu mulai pengganti. Gunakan milidetik dan akhiran Z.</td></tr>
-                  <tr><th scope="row"><code>endsAt</code></th><td>JSON · string (ISO 8601 UTC)</td><td>Opsional</td><td>Waktu selesai pengganti. Harus sesudah waktu mulai yang berlaku.</td></tr>
-                </tbody>
-              </table>
-            </div>
-            <h3>Contoh HTTP</h3>
-            <div class="examples">
+            <div class="message-section">
+              <h3>Request</h3>
+              <div class="table-scroll request-table" tabindex="0" role="region" aria-label="Tabel request">
+                <table>
+                  <thead><tr><th scope="col">Nama</th><th scope="col">Letak</th><th scope="col">Tipe</th><th scope="col">Ketentuan</th><th scope="col">Deskripsi</th></tr></thead>
+                  <tbody>
+                    <tr><th scope="row"><code>Authorization</code></th><td>Header</td><td>string</td><td>Wajib</td><td>Kirim Bearer diikuti ID token Firebase pengguna.</td></tr>
+                    <tr><th scope="row"><code>Content-Type</code></th><td>Header</td><td>string</td><td>Wajib</td><td>Gunakan application/json untuk isi permintaan JSON.</td></tr>
+                    <tr><th scope="row"><code>sessionId</code></th><td>Path</td><td>string</td><td>Wajib</td><td>ID dokumen sesi yang dituju.</td></tr>
+                    <tr><th scope="row"><code>labId</code></th><td>JSON</td><td>string</td><td>Opsional</td><td>ID laboratorium aktif pengganti.</td></tr>
+                    <tr><th scope="row"><code>startsAt</code></th><td>JSON</td><td>string (ISO 8601 UTC)</td><td>Opsional</td><td>Waktu mulai pengganti. Gunakan milidetik dan akhiran Z.</td></tr>
+                    <tr><th scope="row"><code>endsAt</code></th><td>JSON</td><td>string (ISO 8601 UTC)</td><td>Opsional</td><td>Waktu selesai pengganti. Harus sesudah waktu mulai yang berlaku.</td></tr>
+                  </tbody>
+                </table>
+              </div>
               <figure class="example">
                 <figcaption>
                   <span>Contoh permintaan</span>
@@ -832,6 +972,21 @@ Content-Type: application/json
   "endsAt": "2027-01-20T04:30:00.000Z"
 }</code></pre>
               </figure>
+            </div>
+            <div class="message-section">
+              <h3>Response</h3>
+              <div class="table-scroll response-table" tabindex="0" role="region" aria-label="Tabel response">
+                <table>
+                  <thead><tr><th scope="col">Nama</th><th scope="col">Tipe</th><th scope="col">Deskripsi</th></tr></thead>
+                  <tbody>
+                    <tr><th scope="row"><code>ok</code></th><td>boolean</td><td>Bernilai true jika operasi berhasil.</td></tr>
+                    <tr><th scope="row"><code>data</code></th><td>object</td><td>Hasil operasi.</td></tr>
+                    <tr><th scope="row"><code>data.requestId</code></th><td>string</td><td>ID usulan perubahan jadwal yang dibuat.</td></tr>
+                    <tr><th scope="row"><code>data.sessionId</code></th><td>string</td><td>ID sesi yang ingin diubah.</td></tr>
+                    <tr><th scope="row"><code>data.status</code></th><td>string</td><td>Status awal usulan, yaitu pending.</td></tr>
+                  </tbody>
+                </table>
+              </div>
               <figure class="example">
                 <figcaption>
                   <span>Contoh respons</span>
@@ -861,18 +1016,17 @@ Content-Type: application/json; charset=utf-8
           <div class="endpoint">
             <p class="access">Asprak yang ditugaskan · 200</p>
             <p>Membaca usulan yang masih menunggu atau keputusan terakhir. <code>data</code> berisi <code>requestId</code>, <code>status</code>, dan <code>stale</code>, atau <code>null</code> jika belum ada pengajuan. <code>stale: true</code> menandakan prasyarat usulan sudah berubah.</p>
-            <h3>Input</h3>
-            <div class="table-scroll" tabindex="0" role="region" aria-label="Tabel input">
-              <table>
-                <thead><tr><th scope="col">Input</th><th scope="col">Letak dan tipe</th><th scope="col">Ketentuan</th><th scope="col">Kegunaan</th></tr></thead>
-                <tbody>
-                  <tr><th scope="row"><code>Authorization</code></th><td>Header · string</td><td>Wajib</td><td>Kirim Bearer diikuti ID token Firebase pengguna.</td></tr>
-                  <tr><th scope="row"><code>sessionId</code></th><td>Path · string</td><td>Wajib</td><td>ID dokumen sesi yang dituju.</td></tr>
-                </tbody>
-              </table>
-            </div>
-            <h3>Contoh HTTP</h3>
-            <div class="examples">
+            <div class="message-section">
+              <h3>Request</h3>
+              <div class="table-scroll request-table" tabindex="0" role="region" aria-label="Tabel request">
+                <table>
+                  <thead><tr><th scope="col">Nama</th><th scope="col">Letak</th><th scope="col">Tipe</th><th scope="col">Ketentuan</th><th scope="col">Deskripsi</th></tr></thead>
+                  <tbody>
+                    <tr><th scope="row"><code>Authorization</code></th><td>Header</td><td>string</td><td>Wajib</td><td>Kirim Bearer diikuti ID token Firebase pengguna.</td></tr>
+                    <tr><th scope="row"><code>sessionId</code></th><td>Path</td><td>string</td><td>Wajib</td><td>ID dokumen sesi yang dituju.</td></tr>
+                  </tbody>
+                </table>
+              </div>
               <figure class="example">
                 <figcaption>
                   <span>Contoh permintaan</span>
@@ -882,6 +1036,21 @@ Content-Type: application/json; charset=utf-8
 Host: 127.0.0.1:3000
 Authorization: Bearer &lt;firebase-id-token&gt;</code></pre>
               </figure>
+            </div>
+            <div class="message-section">
+              <h3>Response</h3>
+              <div class="table-scroll response-table" tabindex="0" role="region" aria-label="Tabel response">
+                <table>
+                  <thead><tr><th scope="col">Nama</th><th scope="col">Tipe</th><th scope="col">Deskripsi</th></tr></thead>
+                  <tbody>
+                    <tr><th scope="row"><code>ok</code></th><td>boolean</td><td>Bernilai true jika operasi berhasil.</td></tr>
+                    <tr><th scope="row"><code>data</code></th><td>object atau null</td><td>Usulan tertunda atau keputusan terakhir. Bernilai null jika belum ada usulan.</td></tr>
+                    <tr><th scope="row"><code>data.requestId</code></th><td>string</td><td>ID usulan saat data tersedia.</td></tr>
+                    <tr><th scope="row"><code>data.status</code></th><td>string</td><td>Status usulan, yaitu pending, approved, atau rejected.</td></tr>
+                    <tr><th scope="row"><code>data.stale</code></th><td>boolean</td><td>Bernilai true jika prasyarat usulan yang belum diputuskan sudah berubah.</td></tr>
+                  </tbody>
+                </table>
+              </div>
               <figure class="example">
                 <figcaption>
                   <span>Contoh respons</span>
@@ -911,17 +1080,16 @@ Content-Type: application/json; charset=utf-8
           <div class="endpoint">
             <p class="access">Aslab · 200</p>
             <p>Mengembalikan daftar usulan berstatus <code>pending</code> dalam <code>data</code>. Gunakan <code>id</code> dari daftar sebagai <code>:requestId</code>. Setiap entri memuat jadwal asal dan usulan pada <code>baseSchedule</code> dan <code>proposedSchedule</code>.</p>
-            <h3>Input</h3>
-            <div class="table-scroll" tabindex="0" role="region" aria-label="Tabel input">
-              <table>
-                <thead><tr><th scope="col">Input</th><th scope="col">Letak dan tipe</th><th scope="col">Ketentuan</th><th scope="col">Kegunaan</th></tr></thead>
-                <tbody>
-                  <tr><th scope="row"><code>Authorization</code></th><td>Header · string</td><td>Wajib</td><td>Kirim Bearer diikuti ID token Firebase pengguna.</td></tr>
-                </tbody>
-              </table>
-            </div>
-            <h3>Contoh HTTP</h3>
-            <div class="examples">
+            <div class="message-section">
+              <h3>Request</h3>
+              <div class="table-scroll request-table" tabindex="0" role="region" aria-label="Tabel request">
+                <table>
+                  <thead><tr><th scope="col">Nama</th><th scope="col">Letak</th><th scope="col">Tipe</th><th scope="col">Ketentuan</th><th scope="col">Deskripsi</th></tr></thead>
+                  <tbody>
+                    <tr><th scope="row"><code>Authorization</code></th><td>Header</td><td>string</td><td>Wajib</td><td>Kirim Bearer diikuti ID token Firebase pengguna.</td></tr>
+                  </tbody>
+                </table>
+              </div>
               <figure class="example">
                 <figcaption>
                   <span>Contoh permintaan</span>
@@ -931,6 +1099,42 @@ Content-Type: application/json; charset=utf-8
 Host: 127.0.0.1:3000
 Authorization: Bearer &lt;firebase-id-token&gt;</code></pre>
               </figure>
+            </div>
+            <div class="message-section">
+              <h3>Response</h3>
+              <div class="table-scroll response-table" tabindex="0" role="region" aria-label="Tabel response">
+                <table>
+                  <thead><tr><th scope="col">Nama</th><th scope="col">Tipe</th><th scope="col">Deskripsi</th></tr></thead>
+                  <tbody>
+                    <tr><th scope="row"><code>ok</code></th><td>boolean</td><td>Bernilai true jika operasi berhasil.</td></tr>
+                    <tr><th scope="row"><code>data</code></th><td>array&lt;object&gt;</td><td>Daftar usulan yang menunggu keputusan. Dapat berupa array kosong.</td></tr>
+                    <tr><th scope="row"><code>data[].id</code></th><td>string</td><td>ID usulan yang digunakan sebagai parameter requestId saat mengambil keputusan.</td></tr>
+                    <tr><th scope="row"><code>data[].sessionId</code></th><td>string</td><td>ID sesi yang ingin diubah.</td></tr>
+                    <tr><th scope="row"><code>data[].classId</code></th><td>string</td><td>ID kelas pemilik sesi.</td></tr>
+                    <tr><th scope="row"><code>data[].assistantId</code></th><td>string</td><td>UID Asprak yang mengajukan perubahan.</td></tr>
+                    <tr><th scope="row"><code>data[].status</code></th><td>string</td><td>Status usulan yang masuk daftar, yaitu pending.</td></tr>
+                    <tr><th scope="row"><code>data[].sessionTitle</code></th><td>string</td><td>Judul sesi.</td></tr>
+                    <tr><th scope="row"><code>data[].className</code></th><td>string</td><td>Nama kelas.</td></tr>
+                    <tr><th scope="row"><code>data[].classCode</code></th><td>string</td><td>Kode kelas.</td></tr>
+                    <tr><th scope="row"><code>data[].assistantName</code></th><td>string</td><td>Nama Asprak pengusul.</td></tr>
+                    <tr><th scope="row"><code>data[].baseSchedule</code></th><td>object atau null</td><td>Salinan jadwal sebelum perubahan.</td></tr>
+                    <tr><th scope="row"><code>data[].baseSchedule.title</code></th><td>string</td><td>Judul sesi.</td></tr>
+                    <tr><th scope="row"><code>data[].baseSchedule.room</code></th><td>string</td><td>Nama ruang yang tercatat pada jadwal.</td></tr>
+                    <tr><th scope="row"><code>data[].baseSchedule.labId</code></th><td>string atau null</td><td>ID laboratorium yang tertaut ke jadwal.</td></tr>
+                    <tr><th scope="row"><code>data[].baseSchedule.timeZone</code></th><td>string</td><td>Zona waktu sesi, misalnya Asia/Jakarta.</td></tr>
+                    <tr><th scope="row"><code>data[].baseSchedule.startsAt</code></th><td>string (ISO 8601 UTC) atau null</td><td>Waktu mulai sesi.</td></tr>
+                    <tr><th scope="row"><code>data[].baseSchedule.endsAt</code></th><td>string (ISO 8601 UTC) atau null</td><td>Waktu selesai sesi.</td></tr>
+                    <tr><th scope="row"><code>data[].proposedSchedule</code></th><td>object atau null</td><td>Jadwal yang diajukan.</td></tr>
+                    <tr><th scope="row"><code>data[].proposedSchedule.title</code></th><td>string</td><td>Judul sesi.</td></tr>
+                    <tr><th scope="row"><code>data[].proposedSchedule.room</code></th><td>string</td><td>Nama ruang yang tercatat pada jadwal.</td></tr>
+                    <tr><th scope="row"><code>data[].proposedSchedule.labId</code></th><td>string atau null</td><td>ID laboratorium yang tertaut ke jadwal.</td></tr>
+                    <tr><th scope="row"><code>data[].proposedSchedule.timeZone</code></th><td>string</td><td>Zona waktu sesi, misalnya Asia/Jakarta.</td></tr>
+                    <tr><th scope="row"><code>data[].proposedSchedule.startsAt</code></th><td>string (ISO 8601 UTC) atau null</td><td>Waktu mulai sesi.</td></tr>
+                    <tr><th scope="row"><code>data[].proposedSchedule.endsAt</code></th><td>string (ISO 8601 UTC) atau null</td><td>Waktu selesai sesi.</td></tr>
+                    <tr><th scope="row"><code>data[].createdAt</code></th><td>string (ISO 8601 UTC) atau null</td><td>Waktu usulan dibuat jika tersedia.</td></tr>
+                  </tbody>
+                </table>
+              </div>
               <figure class="example">
                 <figcaption>
                   <span>Contoh respons</span>
@@ -985,20 +1189,19 @@ Content-Type: application/json; charset=utf-8
           <div class="endpoint">
             <p class="access">Aslab · 200</p>
             <p>Kirim <code>{"decision":"approved"}</code> atau <code>{"decision":"rejected"}</code>. Persetujuan memeriksa ulang sesi, laboratorium, dan bentrok jadwal sebelum memperbarui sesi serta menjadwalkan notifikasi. Respons <code>data</code> memuat <code>requestId</code>, <code>status</code>, dan <code>sessionId</code>.</p>
-            <h3>Input</h3>
-            <div class="table-scroll" tabindex="0" role="region" aria-label="Tabel input">
-              <table>
-                <thead><tr><th scope="col">Input</th><th scope="col">Letak dan tipe</th><th scope="col">Ketentuan</th><th scope="col">Kegunaan</th></tr></thead>
-                <tbody>
-                  <tr><th scope="row"><code>Authorization</code></th><td>Header · string</td><td>Wajib</td><td>Kirim Bearer diikuti ID token Firebase pengguna.</td></tr>
-                  <tr><th scope="row"><code>Content-Type</code></th><td>Header · string</td><td>Wajib</td><td>Gunakan application/json untuk isi permintaan JSON.</td></tr>
-                  <tr><th scope="row"><code>requestId</code></th><td>Path · string</td><td>Wajib</td><td>ID usulan dari daftar usulan jadwal.</td></tr>
-                  <tr><th scope="row"><code>decision</code></th><td>JSON · string</td><td>Wajib</td><td>Gunakan approved untuk menyetujui atau rejected untuk menolak.</td></tr>
-                </tbody>
-              </table>
-            </div>
-            <h3>Contoh HTTP</h3>
-            <div class="examples">
+            <div class="message-section">
+              <h3>Request</h3>
+              <div class="table-scroll request-table" tabindex="0" role="region" aria-label="Tabel request">
+                <table>
+                  <thead><tr><th scope="col">Nama</th><th scope="col">Letak</th><th scope="col">Tipe</th><th scope="col">Ketentuan</th><th scope="col">Deskripsi</th></tr></thead>
+                  <tbody>
+                    <tr><th scope="row"><code>Authorization</code></th><td>Header</td><td>string</td><td>Wajib</td><td>Kirim Bearer diikuti ID token Firebase pengguna.</td></tr>
+                    <tr><th scope="row"><code>Content-Type</code></th><td>Header</td><td>string</td><td>Wajib</td><td>Gunakan application/json untuk isi permintaan JSON.</td></tr>
+                    <tr><th scope="row"><code>requestId</code></th><td>Path</td><td>string</td><td>Wajib</td><td>ID usulan dari daftar usulan jadwal.</td></tr>
+                    <tr><th scope="row"><code>decision</code></th><td>JSON</td><td>string</td><td>Wajib</td><td>Gunakan approved untuk menyetujui atau rejected untuk menolak.</td></tr>
+                  </tbody>
+                </table>
+              </div>
               <figure class="example">
                 <figcaption>
                   <span>Contoh permintaan</span>
@@ -1013,6 +1216,23 @@ Content-Type: application/json
   "decision": "approved"
 }</code></pre>
               </figure>
+            </div>
+            <div class="message-section">
+              <h3>Response</h3>
+              <div class="table-scroll response-table" tabindex="0" role="region" aria-label="Tabel response">
+                <table>
+                  <thead><tr><th scope="col">Nama</th><th scope="col">Tipe</th><th scope="col">Deskripsi</th></tr></thead>
+                  <tbody>
+                    <tr><th scope="row"><code>ok</code></th><td>boolean</td><td>Bernilai true jika operasi berhasil.</td></tr>
+                    <tr><th scope="row"><code>data</code></th><td>object</td><td>Hasil operasi.</td></tr>
+                    <tr><th scope="row"><code>data.requestId</code></th><td>string</td><td>ID usulan yang ditinjau.</td></tr>
+                    <tr><th scope="row"><code>data.sessionId</code></th><td>string</td><td>ID sesi yang terkait dengan usulan.</td></tr>
+                    <tr><th scope="row"><code>data.status</code></th><td>string</td><td>Hasil peninjauan, yaitu approved atau rejected.</td></tr>
+                    <tr><th scope="row"><code>data.notification</code></th><td>object (opsional)</td><td>Ringkasan notifikasi saat usulan disetujui.</td></tr>
+                    <tr><th scope="row"><code>data.notification.queuedJobs</code></th><td>integer</td><td>Jumlah pekerjaan notifikasi jika notification tersedia.</td></tr>
+                  </tbody>
+                </table>
+              </div>
               <figure class="example">
                 <figcaption>
                   <span>Contoh respons</span>
@@ -1045,18 +1265,17 @@ Content-Type: application/json; charset=utf-8
           <div class="endpoint">
             <p class="access">Praktikan dengan catatan partisipasi pada sesi · 200</p>
             <p>Mengembalikan nama kelas, mata kuliah, dan kode pada <code>data.name</code>, <code>data.course</code>, dan <code>data.code</code>. Nilai yang tidak tersedia dikembalikan sebagai <code>null</code>.</p>
-            <h3>Input</h3>
-            <div class="table-scroll" tabindex="0" role="region" aria-label="Tabel input">
-              <table>
-                <thead><tr><th scope="col">Input</th><th scope="col">Letak dan tipe</th><th scope="col">Ketentuan</th><th scope="col">Kegunaan</th></tr></thead>
-                <tbody>
-                  <tr><th scope="row"><code>Authorization</code></th><td>Header · string</td><td>Wajib</td><td>Kirim Bearer diikuti ID token Firebase pengguna.</td></tr>
-                  <tr><th scope="row"><code>sessionId</code></th><td>Path · string</td><td>Wajib</td><td>ID dokumen sesi yang dituju.</td></tr>
-                </tbody>
-              </table>
-            </div>
-            <h3>Contoh HTTP</h3>
-            <div class="examples">
+            <div class="message-section">
+              <h3>Request</h3>
+              <div class="table-scroll request-table" tabindex="0" role="region" aria-label="Tabel request">
+                <table>
+                  <thead><tr><th scope="col">Nama</th><th scope="col">Letak</th><th scope="col">Tipe</th><th scope="col">Ketentuan</th><th scope="col">Deskripsi</th></tr></thead>
+                  <tbody>
+                    <tr><th scope="row"><code>Authorization</code></th><td>Header</td><td>string</td><td>Wajib</td><td>Kirim Bearer diikuti ID token Firebase pengguna.</td></tr>
+                    <tr><th scope="row"><code>sessionId</code></th><td>Path</td><td>string</td><td>Wajib</td><td>ID dokumen sesi yang dituju.</td></tr>
+                  </tbody>
+                </table>
+              </div>
               <figure class="example">
                 <figcaption>
                   <span>Contoh permintaan</span>
@@ -1066,6 +1285,21 @@ Content-Type: application/json; charset=utf-8
 Host: 127.0.0.1:3000
 Authorization: Bearer &lt;firebase-id-token&gt;</code></pre>
               </figure>
+            </div>
+            <div class="message-section">
+              <h3>Response</h3>
+              <div class="table-scroll response-table" tabindex="0" role="region" aria-label="Tabel response">
+                <table>
+                  <thead><tr><th scope="col">Nama</th><th scope="col">Tipe</th><th scope="col">Deskripsi</th></tr></thead>
+                  <tbody>
+                    <tr><th scope="row"><code>ok</code></th><td>boolean</td><td>Bernilai true jika operasi berhasil.</td></tr>
+                    <tr><th scope="row"><code>data</code></th><td>object</td><td>Hasil operasi.</td></tr>
+                    <tr><th scope="row"><code>data.name</code></th><td>string atau null</td><td>Nama kelas pada riwayat sesi.</td></tr>
+                    <tr><th scope="row"><code>data.course</code></th><td>string atau null</td><td>Nama mata kuliah pada riwayat sesi.</td></tr>
+                    <tr><th scope="row"><code>data.code</code></th><td>string atau null</td><td>Kode kelas pada riwayat sesi.</td></tr>
+                  </tbody>
+                </table>
+              </div>
               <figure class="example">
                 <figcaption>
                   <span>Contoh respons</span>
@@ -1100,19 +1334,18 @@ Content-Type: application/json; charset=utf-8
           <div class="endpoint">
             <p class="access">Asprak yang ditugaskan · 200</p>
             <p>Kirim <code>{"sessionId":"sesi123"}</code>. API memakai QR yang masih aktif atau menerbitkan QR baru yang berlaku 15 menit. Gunakan <code>qrPayload</code> langsung sebagai teks QR dan <code>validForMs</code> sebagai sisa waktu tampil. Simpan payload QR di luar log.</p>
-            <h3>Input</h3>
-            <div class="table-scroll" tabindex="0" role="region" aria-label="Tabel input">
-              <table>
-                <thead><tr><th scope="col">Input</th><th scope="col">Letak dan tipe</th><th scope="col">Ketentuan</th><th scope="col">Kegunaan</th></tr></thead>
-                <tbody>
-                  <tr><th scope="row"><code>Authorization</code></th><td>Header · string</td><td>Wajib</td><td>Kirim Bearer diikuti ID token Firebase pengguna.</td></tr>
-                  <tr><th scope="row"><code>Content-Type</code></th><td>Header · string</td><td>Wajib</td><td>Gunakan application/json untuk isi permintaan JSON.</td></tr>
-                  <tr><th scope="row"><code>sessionId</code></th><td>JSON · string</td><td>Wajib</td><td>ID dokumen sesi yang sedang dibuka.</td></tr>
-                </tbody>
-              </table>
-            </div>
-            <h3>Contoh HTTP</h3>
-            <div class="examples">
+            <div class="message-section">
+              <h3>Request</h3>
+              <div class="table-scroll request-table" tabindex="0" role="region" aria-label="Tabel request">
+                <table>
+                  <thead><tr><th scope="col">Nama</th><th scope="col">Letak</th><th scope="col">Tipe</th><th scope="col">Ketentuan</th><th scope="col">Deskripsi</th></tr></thead>
+                  <tbody>
+                    <tr><th scope="row"><code>Authorization</code></th><td>Header</td><td>string</td><td>Wajib</td><td>Kirim Bearer diikuti ID token Firebase pengguna.</td></tr>
+                    <tr><th scope="row"><code>Content-Type</code></th><td>Header</td><td>string</td><td>Wajib</td><td>Gunakan application/json untuk isi permintaan JSON.</td></tr>
+                    <tr><th scope="row"><code>sessionId</code></th><td>JSON</td><td>string</td><td>Wajib</td><td>ID dokumen sesi yang sedang dibuka.</td></tr>
+                  </tbody>
+                </table>
+              </div>
               <figure class="example">
                 <figcaption>
                   <span>Contoh permintaan</span>
@@ -1127,6 +1360,20 @@ Content-Type: application/json
   "sessionId": "sesi123"
 }</code></pre>
               </figure>
+            </div>
+            <div class="message-section">
+              <h3>Response</h3>
+              <div class="table-scroll response-table" tabindex="0" role="region" aria-label="Tabel response">
+                <table>
+                  <thead><tr><th scope="col">Nama</th><th scope="col">Tipe</th><th scope="col">Deskripsi</th></tr></thead>
+                  <tbody>
+                    <tr><th scope="row"><code>sessionId</code></th><td>string</td><td>ID sesi yang memiliki QR aktif.</td></tr>
+                    <tr><th scope="row"><code>qrPayload</code></th><td>string</td><td>Teks untuk ditampilkan sebagai QR. Berisi JSON dengan versi, ID sesi, dan token.</td></tr>
+                    <tr><th scope="row"><code>expiresAt</code></th><td>string (ISO 8601 UTC)</td><td>Waktu kedaluwarsa QR.</td></tr>
+                    <tr><th scope="row"><code>validForMs</code></th><td>integer</td><td>Sisa masa aktif QR dalam milidetik.</td></tr>
+                  </tbody>
+                </table>
+              </div>
               <figure class="example">
                 <figcaption>
                   <span>Contoh respons</span>
@@ -1154,19 +1401,18 @@ Content-Type: application/json; charset=utf-8
           <div class="endpoint">
             <p class="access">Asprak yang ditugaskan · 200 atau 204</p>
             <p>Kirim <code>{"sessionId":"sesi123"}</code> untuk membaca QR yang masih berlaku. Bentuk respons <code>200</code> sama dengan penerbitan QR. Jika QR aktif tidak tersedia, hasilnya <code>204</code>.</p>
-            <h3>Input</h3>
-            <div class="table-scroll" tabindex="0" role="region" aria-label="Tabel input">
-              <table>
-                <thead><tr><th scope="col">Input</th><th scope="col">Letak dan tipe</th><th scope="col">Ketentuan</th><th scope="col">Kegunaan</th></tr></thead>
-                <tbody>
-                  <tr><th scope="row"><code>Authorization</code></th><td>Header · string</td><td>Wajib</td><td>Kirim Bearer diikuti ID token Firebase pengguna.</td></tr>
-                  <tr><th scope="row"><code>Content-Type</code></th><td>Header · string</td><td>Wajib</td><td>Gunakan application/json untuk isi permintaan JSON.</td></tr>
-                  <tr><th scope="row"><code>sessionId</code></th><td>JSON · string</td><td>Wajib</td><td>ID dokumen sesi yang sedang dibuka.</td></tr>
-                </tbody>
-              </table>
-            </div>
-            <h3>Contoh HTTP</h3>
-            <div class="examples">
+            <div class="message-section">
+              <h3>Request</h3>
+              <div class="table-scroll request-table" tabindex="0" role="region" aria-label="Tabel request">
+                <table>
+                  <thead><tr><th scope="col">Nama</th><th scope="col">Letak</th><th scope="col">Tipe</th><th scope="col">Ketentuan</th><th scope="col">Deskripsi</th></tr></thead>
+                  <tbody>
+                    <tr><th scope="row"><code>Authorization</code></th><td>Header</td><td>string</td><td>Wajib</td><td>Kirim Bearer diikuti ID token Firebase pengguna.</td></tr>
+                    <tr><th scope="row"><code>Content-Type</code></th><td>Header</td><td>string</td><td>Wajib</td><td>Gunakan application/json untuk isi permintaan JSON.</td></tr>
+                    <tr><th scope="row"><code>sessionId</code></th><td>JSON</td><td>string</td><td>Wajib</td><td>ID dokumen sesi yang sedang dibuka.</td></tr>
+                  </tbody>
+                </table>
+              </div>
               <figure class="example">
                 <figcaption>
                   <span>Contoh permintaan</span>
@@ -1181,6 +1427,22 @@ Content-Type: application/json
   "sessionId": "sesi123"
 }</code></pre>
               </figure>
+            </div>
+            <div class="message-section">
+              <h3>Response</h3>
+              <div class="table-scroll response-table" tabindex="0" role="region" aria-label="Tabel response">
+                <table>
+                  <thead><tr><th scope="col">Nama</th><th scope="col">Tipe</th><th scope="col">Deskripsi</th></tr></thead>
+                  <tbody>
+                    <tr><th scope="row"><code>sessionId</code></th><td>string</td><td>ID sesi yang memiliki QR aktif.</td></tr>
+                    <tr><th scope="row"><code>qrPayload</code></th><td>string</td><td>Teks untuk ditampilkan sebagai QR. Berisi JSON dengan versi, ID sesi, dan token.</td></tr>
+                    <tr><th scope="row"><code>expiresAt</code></th><td>string (ISO 8601 UTC)</td><td>Waktu kedaluwarsa QR.</td></tr>
+                    <tr><th scope="row"><code>validForMs</code></th><td>integer</td><td>Sisa masa aktif QR dalam milidetik.</td></tr>
+                    <tr><th scope="row"><code>Isi respons saat QR tidak tersedia</code></th><td>—</td><td>HTTP 204 No Content jika belum ada QR aktif.</td></tr>
+                  </tbody>
+                </table>
+              </div>
+              <div class="response-examples">
               <figure class="example">
                 <figcaption>
                   <span>Contoh respons</span>
@@ -1203,6 +1465,7 @@ Content-Type: application/json; charset=utf-8
                 </figcaption>
                 <pre tabindex="0"><code>HTTP/1.1 204 No Content</code></pre>
               </figure>
+              </div>
             </div>
           </div>
         </details>
@@ -1215,20 +1478,19 @@ Content-Type: application/json; charset=utf-8
           <div class="endpoint">
             <p class="access">Praktikan dengan keanggotaan kelas aktif · 200</p>
             <p>Kirim <code>sessionId</code> dan teks asli hasil pemindaian sebagai <code>qrPayload</code>. Respons <code>data</code> berisi <code>sessionId</code> dan <code>qrVerified: true</code>. Pencatatan presensi dan validasi lokasi dilakukan melalui check-in.</p>
-            <h3>Input</h3>
-            <div class="table-scroll" tabindex="0" role="region" aria-label="Tabel input">
-              <table>
-                <thead><tr><th scope="col">Input</th><th scope="col">Letak dan tipe</th><th scope="col">Ketentuan</th><th scope="col">Kegunaan</th></tr></thead>
-                <tbody>
-                  <tr><th scope="row"><code>Authorization</code></th><td>Header · string</td><td>Wajib</td><td>Kirim Bearer diikuti ID token Firebase pengguna.</td></tr>
-                  <tr><th scope="row"><code>Content-Type</code></th><td>Header · string</td><td>Wajib</td><td>Gunakan application/json untuk isi permintaan JSON.</td></tr>
-                  <tr><th scope="row"><code>sessionId</code></th><td>JSON · string</td><td>Wajib</td><td>ID dokumen sesi yang sedang dibuka.</td></tr>
-                  <tr><th scope="row"><code>qrPayload</code></th><td>JSON · string</td><td>Wajib</td><td>Teks asli yang dibaca dari QR. Nilainya berupa string JSON, bukan objek JSON terpisah.</td></tr>
-                </tbody>
-              </table>
-            </div>
-            <h3>Contoh HTTP</h3>
-            <div class="examples">
+            <div class="message-section">
+              <h3>Request</h3>
+              <div class="table-scroll request-table" tabindex="0" role="region" aria-label="Tabel request">
+                <table>
+                  <thead><tr><th scope="col">Nama</th><th scope="col">Letak</th><th scope="col">Tipe</th><th scope="col">Ketentuan</th><th scope="col">Deskripsi</th></tr></thead>
+                  <tbody>
+                    <tr><th scope="row"><code>Authorization</code></th><td>Header</td><td>string</td><td>Wajib</td><td>Kirim Bearer diikuti ID token Firebase pengguna.</td></tr>
+                    <tr><th scope="row"><code>Content-Type</code></th><td>Header</td><td>string</td><td>Wajib</td><td>Gunakan application/json untuk isi permintaan JSON.</td></tr>
+                    <tr><th scope="row"><code>sessionId</code></th><td>JSON</td><td>string</td><td>Wajib</td><td>ID dokumen sesi yang sedang dibuka.</td></tr>
+                    <tr><th scope="row"><code>qrPayload</code></th><td>JSON</td><td>string</td><td>Wajib</td><td>Teks asli yang dibaca dari QR. Nilainya berupa string JSON, bukan objek JSON terpisah.</td></tr>
+                  </tbody>
+                </table>
+              </div>
               <figure class="example">
                 <figcaption>
                   <span>Contoh permintaan</span>
@@ -1244,6 +1506,20 @@ Content-Type: application/json
   "qrPayload": "{\"v\":1,\"sessionId\":\"sesi123\",\"token\":\"&lt;token-qr&gt;\"}"
 }</code></pre>
               </figure>
+            </div>
+            <div class="message-section">
+              <h3>Response</h3>
+              <div class="table-scroll response-table" tabindex="0" role="region" aria-label="Tabel response">
+                <table>
+                  <thead><tr><th scope="col">Nama</th><th scope="col">Tipe</th><th scope="col">Deskripsi</th></tr></thead>
+                  <tbody>
+                    <tr><th scope="row"><code>ok</code></th><td>boolean</td><td>Bernilai true jika operasi berhasil.</td></tr>
+                    <tr><th scope="row"><code>data</code></th><td>object</td><td>Hasil operasi.</td></tr>
+                    <tr><th scope="row"><code>data.sessionId</code></th><td>string</td><td>ID sesi yang terkait dengan QR.</td></tr>
+                    <tr><th scope="row"><code>data.qrVerified</code></th><td>boolean</td><td>Bernilai true jika QR dinyatakan valid untuk sesi tersebut.</td></tr>
+                  </tbody>
+                </table>
+              </div>
               <figure class="example">
                 <figcaption>
                   <span>Contoh respons</span>
@@ -1273,25 +1549,24 @@ Content-Type: application/json; charset=utf-8
             <p class="access">Praktikan dengan keanggotaan kelas aktif · 200</p>
             <p>Kirim ID sesi, teks QR hasil pemindaian, dan lokasi perangkat. <code>capturedAt</code> adalah waktu pengambilan lokasi dalam milidetik Unix. Secara bawaan, lokasi paling lama berusia 60 detik, pergeseran waktu ke depan maksimal 10 detik, dan <code>accuracyMeters</code> maksimal 50 meter. Radius diambil dari laboratorium yang tertaut ke sesi.</p>
             <p>Respons memuat waktu check-in server, status ketepatan waktu, durasi keterlambatan, dan ID denda jika ada. Jika respons terputus, periksa catatan partisipasi sebelum mencoba ulang. <code>409 ALREADY_CHECKED_IN</code> berarti kehadiran sudah tercatat.</p>
-            <h3>Input</h3>
-            <div class="table-scroll" tabindex="0" role="region" aria-label="Tabel input">
-              <table>
-                <thead><tr><th scope="col">Input</th><th scope="col">Letak dan tipe</th><th scope="col">Ketentuan</th><th scope="col">Kegunaan</th></tr></thead>
-                <tbody>
-                  <tr><th scope="row"><code>Authorization</code></th><td>Header · string</td><td>Wajib</td><td>Kirim Bearer diikuti ID token Firebase pengguna.</td></tr>
-                  <tr><th scope="row"><code>Content-Type</code></th><td>Header · string</td><td>Wajib</td><td>Gunakan application/json untuk isi permintaan JSON.</td></tr>
-                  <tr><th scope="row"><code>sessionId</code></th><td>JSON · string</td><td>Wajib</td><td>ID dokumen sesi yang sedang dibuka.</td></tr>
-                  <tr><th scope="row"><code>qrPayload</code></th><td>JSON · string</td><td>Wajib</td><td>Teks asli yang dibaca dari QR. Nilainya berupa string JSON, bukan objek JSON terpisah.</td></tr>
-                  <tr><th scope="row"><code>location</code></th><td>JSON · object</td><td>Wajib</td><td>Objek koordinat perangkat saat check-in.</td></tr>
-                  <tr><th scope="row"><code>location.latitude</code></th><td>JSON · number</td><td>Wajib</td><td>Lintang perangkat, dari −90 sampai 90 derajat.</td></tr>
-                  <tr><th scope="row"><code>location.longitude</code></th><td>JSON · number</td><td>Wajib</td><td>Bujur perangkat, dari −180 sampai 180 derajat.</td></tr>
-                  <tr><th scope="row"><code>location.accuracyMeters</code></th><td>JSON · number</td><td>Wajib</td><td>Perkiraan ketidakakuratan lokasi dalam meter. Minimal 0.</td></tr>
-                  <tr><th scope="row"><code>location.capturedAt</code></th><td>JSON · integer</td><td>Wajib secara bawaan</td><td>Waktu perangkat mengambil lokasi, dalam milidetik Unix.</td></tr>
-                </tbody>
-              </table>
-            </div>
-            <h3>Contoh HTTP</h3>
-            <div class="examples">
+            <div class="message-section">
+              <h3>Request</h3>
+              <div class="table-scroll request-table" tabindex="0" role="region" aria-label="Tabel request">
+                <table>
+                  <thead><tr><th scope="col">Nama</th><th scope="col">Letak</th><th scope="col">Tipe</th><th scope="col">Ketentuan</th><th scope="col">Deskripsi</th></tr></thead>
+                  <tbody>
+                    <tr><th scope="row"><code>Authorization</code></th><td>Header</td><td>string</td><td>Wajib</td><td>Kirim Bearer diikuti ID token Firebase pengguna.</td></tr>
+                    <tr><th scope="row"><code>Content-Type</code></th><td>Header</td><td>string</td><td>Wajib</td><td>Gunakan application/json untuk isi permintaan JSON.</td></tr>
+                    <tr><th scope="row"><code>sessionId</code></th><td>JSON</td><td>string</td><td>Wajib</td><td>ID dokumen sesi yang sedang dibuka.</td></tr>
+                    <tr><th scope="row"><code>qrPayload</code></th><td>JSON</td><td>string</td><td>Wajib</td><td>Teks asli yang dibaca dari QR. Nilainya berupa string JSON, bukan objek JSON terpisah.</td></tr>
+                    <tr><th scope="row"><code>location</code></th><td>JSON</td><td>object</td><td>Wajib</td><td>Objek koordinat perangkat saat check-in.</td></tr>
+                    <tr><th scope="row"><code>location.latitude</code></th><td>JSON</td><td>number</td><td>Wajib</td><td>Lintang perangkat, dari −90 sampai 90 derajat.</td></tr>
+                    <tr><th scope="row"><code>location.longitude</code></th><td>JSON</td><td>number</td><td>Wajib</td><td>Bujur perangkat, dari −180 sampai 180 derajat.</td></tr>
+                    <tr><th scope="row"><code>location.accuracyMeters</code></th><td>JSON</td><td>number</td><td>Wajib</td><td>Perkiraan ketidakakuratan lokasi dalam meter. Minimal 0.</td></tr>
+                    <tr><th scope="row"><code>location.capturedAt</code></th><td>JSON</td><td>integer</td><td>Wajib secara bawaan</td><td>Waktu perangkat mengambil lokasi, dalam milidetik Unix.</td></tr>
+                  </tbody>
+                </table>
+              </div>
               <figure class="example">
                 <figcaption>
                   <span>Contoh permintaan</span>
@@ -1313,6 +1588,24 @@ Content-Type: application/json
   }
 }</code></pre>
               </figure>
+            </div>
+            <div class="message-section">
+              <h3>Response</h3>
+              <div class="table-scroll response-table" tabindex="0" role="region" aria-label="Tabel response">
+                <table>
+                  <thead><tr><th scope="col">Nama</th><th scope="col">Tipe</th><th scope="col">Deskripsi</th></tr></thead>
+                  <tbody>
+                    <tr><th scope="row"><code>ok</code></th><td>boolean</td><td>Bernilai true jika operasi berhasil.</td></tr>
+                    <tr><th scope="row"><code>data</code></th><td>object</td><td>Hasil operasi.</td></tr>
+                    <tr><th scope="row"><code>data.sessionId</code></th><td>string</td><td>ID sesi tempat presensi dicatat.</td></tr>
+                    <tr><th scope="row"><code>data.status</code></th><td>string</td><td>Status partisipasi setelah check-in berhasil, yaitu present.</td></tr>
+                    <tr><th scope="row"><code>data.attendanceStatus</code></th><td>string</td><td>Ketepatan waktu presensi, yaitu on_time atau late.</td></tr>
+                    <tr><th scope="row"><code>data.lateMinutes</code></th><td>integer</td><td>Jumlah menit keterlambatan setelah dikurangi toleransi.</td></tr>
+                    <tr><th scope="row"><code>data.fineId</code></th><td>string atau null</td><td>ID denda keterlambatan. Bernilai null jika tidak didenda.</td></tr>
+                    <tr><th scope="row"><code>data.checkedInAt</code></th><td>string (ISO 8601 UTC)</td><td>Waktu check-in yang dicatat server.</td></tr>
+                  </tbody>
+                </table>
+              </div>
               <figure class="example">
                 <figcaption>
                   <span>Contoh respons</span>
@@ -1350,19 +1643,18 @@ Content-Type: application/json; charset=utf-8
           <div class="endpoint">
             <p class="access">Praktikan pemilik denda · 200</p>
             <p>Kirim <code>{"fineId":"sesi123_praktikan123"}</code>. Respons <code>data</code> berisi <code>orderId</code>, <code>fineId</code>, <code>amount</code> (rupiah), <code>snapToken</code>, <code>redirectUrl</code>, dan <code>status: "pending"</code>. Buka <code>redirectUrl</code> untuk melanjutkan pembayaran. Jika pesanan sebelumnya masih menunggu konfirmasi, API dapat mengembalikan <code>409 PAYMENT_PENDING</code>.</p>
-            <h3>Input</h3>
-            <div class="table-scroll" tabindex="0" role="region" aria-label="Tabel input">
-              <table>
-                <thead><tr><th scope="col">Input</th><th scope="col">Letak dan tipe</th><th scope="col">Ketentuan</th><th scope="col">Kegunaan</th></tr></thead>
-                <tbody>
-                  <tr><th scope="row"><code>Authorization</code></th><td>Header · string</td><td>Wajib</td><td>Kirim Bearer diikuti ID token Firebase pengguna.</td></tr>
-                  <tr><th scope="row"><code>Content-Type</code></th><td>Header · string</td><td>Wajib</td><td>Gunakan application/json untuk isi permintaan JSON.</td></tr>
-                  <tr><th scope="row"><code>fineId</code></th><td>JSON · string</td><td>Wajib</td><td>ID denda milik praktikan yang akan dibayar.</td></tr>
-                </tbody>
-              </table>
-            </div>
-            <h3>Contoh HTTP</h3>
-            <div class="examples">
+            <div class="message-section">
+              <h3>Request</h3>
+              <div class="table-scroll request-table" tabindex="0" role="region" aria-label="Tabel request">
+                <table>
+                  <thead><tr><th scope="col">Nama</th><th scope="col">Letak</th><th scope="col">Tipe</th><th scope="col">Ketentuan</th><th scope="col">Deskripsi</th></tr></thead>
+                  <tbody>
+                    <tr><th scope="row"><code>Authorization</code></th><td>Header</td><td>string</td><td>Wajib</td><td>Kirim Bearer diikuti ID token Firebase pengguna.</td></tr>
+                    <tr><th scope="row"><code>Content-Type</code></th><td>Header</td><td>string</td><td>Wajib</td><td>Gunakan application/json untuk isi permintaan JSON.</td></tr>
+                    <tr><th scope="row"><code>fineId</code></th><td>JSON</td><td>string</td><td>Wajib</td><td>ID denda milik praktikan yang akan dibayar.</td></tr>
+                  </tbody>
+                </table>
+              </div>
               <figure class="example">
                 <figcaption>
                   <span>Contoh permintaan</span>
@@ -1377,6 +1669,24 @@ Content-Type: application/json
   "fineId": "sesi123_praktikan123"
 }</code></pre>
               </figure>
+            </div>
+            <div class="message-section">
+              <h3>Response</h3>
+              <div class="table-scroll response-table" tabindex="0" role="region" aria-label="Tabel response">
+                <table>
+                  <thead><tr><th scope="col">Nama</th><th scope="col">Tipe</th><th scope="col">Deskripsi</th></tr></thead>
+                  <tbody>
+                    <tr><th scope="row"><code>ok</code></th><td>boolean</td><td>Bernilai true jika operasi berhasil.</td></tr>
+                    <tr><th scope="row"><code>data</code></th><td>object</td><td>Hasil operasi.</td></tr>
+                    <tr><th scope="row"><code>data.orderId</code></th><td>string</td><td>ID pesanan untuk memeriksa status pembayaran.</td></tr>
+                    <tr><th scope="row"><code>data.fineId</code></th><td>string</td><td>ID denda yang dibayar.</td></tr>
+                    <tr><th scope="row"><code>data.amount</code></th><td>integer</td><td>Nominal checkout dalam rupiah.</td></tr>
+                    <tr><th scope="row"><code>data.snapToken</code></th><td>string</td><td>Token Midtrans Snap untuk checkout.</td></tr>
+                    <tr><th scope="row"><code>data.redirectUrl</code></th><td>string</td><td>URL checkout Midtrans untuk melanjutkan pembayaran.</td></tr>
+                    <tr><th scope="row"><code>data.status</code></th><td>string</td><td>Status awal pesanan checkout, yaitu pending.</td></tr>
+                  </tbody>
+                </table>
+              </div>
               <figure class="example">
                 <figcaption>
                   <span>Contoh respons</span>
@@ -1409,22 +1719,21 @@ Content-Type: application/json; charset=utf-8
           <div class="endpoint">
             <p class="access">Notifikasi Midtrans bertanda tangan · 200</p>
             <p>Midtrans mengirim notifikasi JSON dengan <code>order_id</code>, <code>status_code</code>, <code>gross_amount</code>, dan <code>signature_key</code>. API memverifikasi tanda tangan sebelum memproses notifikasi dan memeriksa status langsung ke Midtrans jika pesanan yang tersimpan masih perlu diperbarui. Respons sukses berupa <code>{"ok":true}</code>.</p>
-            <h3>Input</h3>
-            <div class="table-scroll" tabindex="0" role="region" aria-label="Tabel input">
-              <table>
-                <thead><tr><th scope="col">Input</th><th scope="col">Letak dan tipe</th><th scope="col">Ketentuan</th><th scope="col">Kegunaan</th></tr></thead>
-                <tbody>
-                  <tr><th scope="row"><code>Content-Type</code></th><td>Header · string</td><td>Wajib</td><td>Gunakan application/json untuk isi permintaan JSON.</td></tr>
-                  <tr><th scope="row"><code>order_id</code></th><td>JSON · string</td><td>Wajib</td><td>ID pesanan untuk mencocokkan transaksi di LabCheckIn.</td></tr>
-                  <tr><th scope="row"><code>status_code</code></th><td>JSON · string</td><td>Wajib</td><td>Kode status tiga digit dari notifikasi Midtrans.</td></tr>
-                  <tr><th scope="row"><code>gross_amount</code></th><td>JSON · string</td><td>Wajib</td><td>Nominal rupiah dalam bentuk teks, misalnya 5000.00.</td></tr>
-                  <tr><th scope="row"><code>signature_key</code></th><td>JSON · string</td><td>Wajib</td><td>Tanda tangan 128 digit heksadesimal dari Midtrans untuk memverifikasi notifikasi.</td></tr>
-                  <tr><th scope="row"><code>transaction_id</code></th><td>JSON · string</td><td>Opsional</td><td>ID transaksi dari Midtrans untuk membantu pencarian status.</td></tr>
-                </tbody>
-              </table>
-            </div>
-            <h3>Contoh HTTP</h3>
-            <div class="examples">
+            <div class="message-section">
+              <h3>Request</h3>
+              <div class="table-scroll request-table" tabindex="0" role="region" aria-label="Tabel request">
+                <table>
+                  <thead><tr><th scope="col">Nama</th><th scope="col">Letak</th><th scope="col">Tipe</th><th scope="col">Ketentuan</th><th scope="col">Deskripsi</th></tr></thead>
+                  <tbody>
+                    <tr><th scope="row"><code>Content-Type</code></th><td>Header</td><td>string</td><td>Wajib</td><td>Gunakan application/json untuk isi permintaan JSON.</td></tr>
+                    <tr><th scope="row"><code>order_id</code></th><td>JSON</td><td>string</td><td>Wajib</td><td>ID pesanan untuk mencocokkan transaksi di LabCheckIn.</td></tr>
+                    <tr><th scope="row"><code>status_code</code></th><td>JSON</td><td>string</td><td>Wajib</td><td>Kode status tiga digit dari notifikasi Midtrans.</td></tr>
+                    <tr><th scope="row"><code>gross_amount</code></th><td>JSON</td><td>string</td><td>Wajib</td><td>Nominal rupiah dalam bentuk teks, misalnya 5000.00.</td></tr>
+                    <tr><th scope="row"><code>signature_key</code></th><td>JSON</td><td>string</td><td>Wajib</td><td>Tanda tangan 128 digit heksadesimal dari Midtrans untuk memverifikasi notifikasi.</td></tr>
+                    <tr><th scope="row"><code>transaction_id</code></th><td>JSON</td><td>string</td><td>Opsional</td><td>ID transaksi dari Midtrans untuk membantu pencarian status.</td></tr>
+                  </tbody>
+                </table>
+              </div>
               <figure class="example">
                 <figcaption>
                   <span>Contoh permintaan</span>
@@ -1442,6 +1751,17 @@ Content-Type: application/json
   "transaction_id": "trx-midtrans-123"
 }</code></pre>
               </figure>
+            </div>
+            <div class="message-section">
+              <h3>Response</h3>
+              <div class="table-scroll response-table" tabindex="0" role="region" aria-label="Tabel response">
+                <table>
+                  <thead><tr><th scope="col">Nama</th><th scope="col">Tipe</th><th scope="col">Deskripsi</th></tr></thead>
+                  <tbody>
+                    <tr><th scope="row"><code>ok</code></th><td>boolean</td><td>Bernilai true jika operasi berhasil.</td></tr>
+                  </tbody>
+                </table>
+              </div>
               <figure class="example">
                 <figcaption>
                   <span>Contoh respons</span>
@@ -1466,18 +1786,17 @@ Content-Type: application/json; charset=utf-8
           <div class="endpoint">
             <p class="access">Praktikan pemilik pesanan · 200</p>
             <p>Membaca status pesanan dan memeriksanya ke Midtrans jika status tersimpan belum <code>success</code>. Respons <code>data</code> berisi <code>orderId</code>, <code>fineId</code>, <code>status</code> (<code>pending</code>, <code>success</code>, atau <code>failed</code>), dan <code>paidAt</code> (waktu ISO atau <code>null</code>).</p>
-            <h3>Input</h3>
-            <div class="table-scroll" tabindex="0" role="region" aria-label="Tabel input">
-              <table>
-                <thead><tr><th scope="col">Input</th><th scope="col">Letak dan tipe</th><th scope="col">Ketentuan</th><th scope="col">Kegunaan</th></tr></thead>
-                <tbody>
-                  <tr><th scope="row"><code>Authorization</code></th><td>Header · string</td><td>Wajib</td><td>Kirim Bearer diikuti ID token Firebase pengguna.</td></tr>
-                  <tr><th scope="row"><code>orderId</code></th><td>Path · string</td><td>Wajib</td><td>ID pesanan dari respons checkout.</td></tr>
-                </tbody>
-              </table>
-            </div>
-            <h3>Contoh HTTP</h3>
-            <div class="examples">
+            <div class="message-section">
+              <h3>Request</h3>
+              <div class="table-scroll request-table" tabindex="0" role="region" aria-label="Tabel request">
+                <table>
+                  <thead><tr><th scope="col">Nama</th><th scope="col">Letak</th><th scope="col">Tipe</th><th scope="col">Ketentuan</th><th scope="col">Deskripsi</th></tr></thead>
+                  <tbody>
+                    <tr><th scope="row"><code>Authorization</code></th><td>Header</td><td>string</td><td>Wajib</td><td>Kirim Bearer diikuti ID token Firebase pengguna.</td></tr>
+                    <tr><th scope="row"><code>orderId</code></th><td>Path</td><td>string</td><td>Wajib</td><td>ID pesanan dari respons checkout.</td></tr>
+                  </tbody>
+                </table>
+              </div>
               <figure class="example">
                 <figcaption>
                   <span>Contoh permintaan</span>
@@ -1487,6 +1806,22 @@ Content-Type: application/json; charset=utf-8
 Host: 127.0.0.1:3000
 Authorization: Bearer &lt;firebase-id-token&gt;</code></pre>
               </figure>
+            </div>
+            <div class="message-section">
+              <h3>Response</h3>
+              <div class="table-scroll response-table" tabindex="0" role="region" aria-label="Tabel response">
+                <table>
+                  <thead><tr><th scope="col">Nama</th><th scope="col">Tipe</th><th scope="col">Deskripsi</th></tr></thead>
+                  <tbody>
+                    <tr><th scope="row"><code>ok</code></th><td>boolean</td><td>Bernilai true jika operasi berhasil.</td></tr>
+                    <tr><th scope="row"><code>data</code></th><td>object</td><td>Hasil operasi.</td></tr>
+                    <tr><th scope="row"><code>data.orderId</code></th><td>string</td><td>ID pesanan yang diperiksa.</td></tr>
+                    <tr><th scope="row"><code>data.fineId</code></th><td>string</td><td>ID denda yang terkait dengan pesanan.</td></tr>
+                    <tr><th scope="row"><code>data.status</code></th><td>string</td><td>Status pembayaran, yaitu pending, success, atau failed.</td></tr>
+                    <tr><th scope="row"><code>data.paidAt</code></th><td>string (ISO 8601 UTC) atau null</td><td>Waktu pembayaran dikonfirmasi jika tersedia.</td></tr>
+                  </tbody>
+                </table>
+              </div>
               <figure class="example">
                 <figcaption>
                   <span>Contoh respons</span>
@@ -1517,18 +1852,17 @@ Content-Type: application/json; charset=utf-8
           <div class="endpoint">
             <p class="access">Praktikan pemilik pesanan · 200</p>
             <p>Membaca status transaksi yang tersimpan di Firestore. Bentuk respons sama dengan endpoint status.</p>
-            <h3>Input</h3>
-            <div class="table-scroll" tabindex="0" role="region" aria-label="Tabel input">
-              <table>
-                <thead><tr><th scope="col">Input</th><th scope="col">Letak dan tipe</th><th scope="col">Ketentuan</th><th scope="col">Kegunaan</th></tr></thead>
-                <tbody>
-                  <tr><th scope="row"><code>Authorization</code></th><td>Header · string</td><td>Wajib</td><td>Kirim Bearer diikuti ID token Firebase pengguna.</td></tr>
-                  <tr><th scope="row"><code>orderId</code></th><td>Path · string</td><td>Wajib</td><td>ID pesanan dari respons checkout.</td></tr>
-                </tbody>
-              </table>
-            </div>
-            <h3>Contoh HTTP</h3>
-            <div class="examples">
+            <div class="message-section">
+              <h3>Request</h3>
+              <div class="table-scroll request-table" tabindex="0" role="region" aria-label="Tabel request">
+                <table>
+                  <thead><tr><th scope="col">Nama</th><th scope="col">Letak</th><th scope="col">Tipe</th><th scope="col">Ketentuan</th><th scope="col">Deskripsi</th></tr></thead>
+                  <tbody>
+                    <tr><th scope="row"><code>Authorization</code></th><td>Header</td><td>string</td><td>Wajib</td><td>Kirim Bearer diikuti ID token Firebase pengguna.</td></tr>
+                    <tr><th scope="row"><code>orderId</code></th><td>Path</td><td>string</td><td>Wajib</td><td>ID pesanan dari respons checkout.</td></tr>
+                  </tbody>
+                </table>
+              </div>
               <figure class="example">
                 <figcaption>
                   <span>Contoh permintaan</span>
@@ -1538,6 +1872,22 @@ Content-Type: application/json; charset=utf-8
 Host: 127.0.0.1:3000
 Authorization: Bearer &lt;firebase-id-token&gt;</code></pre>
               </figure>
+            </div>
+            <div class="message-section">
+              <h3>Response</h3>
+              <div class="table-scroll response-table" tabindex="0" role="region" aria-label="Tabel response">
+                <table>
+                  <thead><tr><th scope="col">Nama</th><th scope="col">Tipe</th><th scope="col">Deskripsi</th></tr></thead>
+                  <tbody>
+                    <tr><th scope="row"><code>ok</code></th><td>boolean</td><td>Bernilai true jika operasi berhasil.</td></tr>
+                    <tr><th scope="row"><code>data</code></th><td>object</td><td>Hasil operasi.</td></tr>
+                    <tr><th scope="row"><code>data.orderId</code></th><td>string</td><td>ID pesanan yang diperiksa.</td></tr>
+                    <tr><th scope="row"><code>data.fineId</code></th><td>string</td><td>ID denda yang terkait dengan pesanan.</td></tr>
+                    <tr><th scope="row"><code>data.status</code></th><td>string</td><td>Status pembayaran, yaitu pending, success, atau failed.</td></tr>
+                    <tr><th scope="row"><code>data.paidAt</code></th><td>string (ISO 8601 UTC) atau null</td><td>Waktu pembayaran dikonfirmasi jika tersedia.</td></tr>
+                  </tbody>
+                </table>
+              </div>
               <figure class="example">
                 <figcaption>
                   <span>Contoh respons</span>
@@ -1568,19 +1918,18 @@ Content-Type: application/json; charset=utf-8
           <div class="endpoint">
             <p class="access">Praktikan · 200</p>
             <p>Kirim parameter <code>count</code> antara 1–100. Untuk halaman lanjutan, isi <code>after</code> dengan <code>id</code> transaksi terakhir dari halaman sebelumnya. <code>data</code> berisi daftar transaksi pengguna, diurutkan dari yang terbaru berdasarkan <code>createdAt</code>.</p>
-            <h3>Input</h3>
-            <div class="table-scroll" tabindex="0" role="region" aria-label="Tabel input">
-              <table>
-                <thead><tr><th scope="col">Input</th><th scope="col">Letak dan tipe</th><th scope="col">Ketentuan</th><th scope="col">Kegunaan</th></tr></thead>
-                <tbody>
-                  <tr><th scope="row"><code>Authorization</code></th><td>Header · string</td><td>Wajib</td><td>Kirim Bearer diikuti ID token Firebase pengguna.</td></tr>
-                  <tr><th scope="row"><code>count</code></th><td>Query · integer</td><td>Wajib</td><td>Jumlah maksimum transaksi per halaman, dari 1 sampai 100.</td></tr>
-                  <tr><th scope="row"><code>after</code></th><td>Query · string</td><td>Opsional</td><td>ID transaksi terakhir dari halaman sebelumnya untuk meneruskan penelusuran.</td></tr>
-                </tbody>
-              </table>
-            </div>
-            <h3>Contoh HTTP</h3>
-            <div class="examples">
+            <div class="message-section">
+              <h3>Request</h3>
+              <div class="table-scroll request-table" tabindex="0" role="region" aria-label="Tabel request">
+                <table>
+                  <thead><tr><th scope="col">Nama</th><th scope="col">Letak</th><th scope="col">Tipe</th><th scope="col">Ketentuan</th><th scope="col">Deskripsi</th></tr></thead>
+                  <tbody>
+                    <tr><th scope="row"><code>Authorization</code></th><td>Header</td><td>string</td><td>Wajib</td><td>Kirim Bearer diikuti ID token Firebase pengguna.</td></tr>
+                    <tr><th scope="row"><code>count</code></th><td>Query</td><td>integer</td><td>Wajib</td><td>Jumlah maksimum transaksi per halaman, dari 1 sampai 100.</td></tr>
+                    <tr><th scope="row"><code>after</code></th><td>Query</td><td>string</td><td>Opsional</td><td>ID transaksi terakhir dari halaman sebelumnya untuk meneruskan penelusuran.</td></tr>
+                  </tbody>
+                </table>
+              </div>
               <figure class="example">
                 <figcaption>
                   <span>Contoh permintaan</span>
@@ -1590,6 +1939,28 @@ Content-Type: application/json; charset=utf-8
 Host: 127.0.0.1:3000
 Authorization: Bearer &lt;firebase-id-token&gt;</code></pre>
               </figure>
+            </div>
+            <div class="message-section">
+              <h3>Response</h3>
+              <div class="table-scroll response-table" tabindex="0" role="region" aria-label="Tabel response">
+                <table>
+                  <thead><tr><th scope="col">Nama</th><th scope="col">Tipe</th><th scope="col">Deskripsi</th></tr></thead>
+                  <tbody>
+                    <tr><th scope="row"><code>ok</code></th><td>boolean</td><td>Bernilai true jika operasi berhasil.</td></tr>
+                    <tr><th scope="row"><code>data</code></th><td>array&lt;object&gt;</td><td>Daftar transaksi yang cocok. Dapat berupa array kosong.</td></tr>
+                    <tr><th scope="row"><code>data[].id</code></th><td>string</td><td>ID dokumen transaksi. Gunakan sebagai cursor riwayat jika diperlukan.</td></tr>
+                    <tr><th scope="row"><code>data[].orderId</code></th><td>string</td><td>ID pesanan Midtrans.</td></tr>
+                    <tr><th scope="row"><code>data[].fineId</code></th><td>string</td><td>ID denda yang terkait dengan transaksi.</td></tr>
+                    <tr><th scope="row"><code>data[].sessionId</code></th><td>string</td><td>ID sesi yang memicu denda.</td></tr>
+                    <tr><th scope="row"><code>data[].sessionTitle</code></th><td>string atau null</td><td>Judul sesi yang tersimpan pada transaksi.</td></tr>
+                    <tr><th scope="row"><code>data[].labId</code></th><td>string atau null</td><td>ID laboratorium yang tersimpan pada transaksi.</td></tr>
+                    <tr><th scope="row"><code>data[].amount</code></th><td>integer</td><td>Nominal pembayaran dalam rupiah.</td></tr>
+                    <tr><th scope="row"><code>data[].status</code></th><td>string</td><td>Status transaksi, yaitu pending, success, atau failed.</td></tr>
+                    <tr><th scope="row"><code>data[].createdAt</code></th><td>string, number, atau null</td><td>Waktu pembuatan transaksi. Data lama dapat menyimpan waktu sebagai angka atau teks.</td></tr>
+                    <tr><th scope="row"><code>data[].paidAt</code></th><td>string, number, atau null</td><td>Waktu pelunasan jika tersedia. Data lama dapat memakai angka atau teks.</td></tr>
+                  </tbody>
+                </table>
+              </div>
               <figure class="example">
                 <figcaption>
                   <span>Contoh respons</span>
@@ -1628,19 +1999,18 @@ Content-Type: application/json; charset=utf-8
           <div class="endpoint">
             <p class="access">Aslab · 200</p>
             <p>Kirim <code>start</code> dan <code>end</code> dalam UTC ISO 8601 dengan milidetik. Rentang harus positif dan paling lama 32 hari. API memilih transaksi berdasarkan <code>createdAt</code> sejak <code>start</code> hingga sebelum <code>end</code>. <code>data</code> memuat daftar transaksi beserta <code>duplicateSettlementOf</code> dan <code>reconciliationStatus</code> jika tersedia.</p>
-            <h3>Input</h3>
-            <div class="table-scroll" tabindex="0" role="region" aria-label="Tabel input">
-              <table>
-                <thead><tr><th scope="col">Input</th><th scope="col">Letak dan tipe</th><th scope="col">Ketentuan</th><th scope="col">Kegunaan</th></tr></thead>
-                <tbody>
-                  <tr><th scope="row"><code>Authorization</code></th><td>Header · string</td><td>Wajib</td><td>Kirim Bearer diikuti ID token Firebase pengguna.</td></tr>
-                  <tr><th scope="row"><code>start</code></th><td>Query · string (ISO 8601 UTC)</td><td>Wajib</td><td>Awal rentang waktu pembuatan transaksi, termasuk waktu ini.</td></tr>
-                  <tr><th scope="row"><code>end</code></th><td>Query · string (ISO 8601 UTC)</td><td>Wajib</td><td>Akhir rentang yang tidak ikut dihitung. Maksimal 32 hari setelah start.</td></tr>
-                </tbody>
-              </table>
-            </div>
-            <h3>Contoh HTTP</h3>
-            <div class="examples">
+            <div class="message-section">
+              <h3>Request</h3>
+              <div class="table-scroll request-table" tabindex="0" role="region" aria-label="Tabel request">
+                <table>
+                  <thead><tr><th scope="col">Nama</th><th scope="col">Letak</th><th scope="col">Tipe</th><th scope="col">Ketentuan</th><th scope="col">Deskripsi</th></tr></thead>
+                  <tbody>
+                    <tr><th scope="row"><code>Authorization</code></th><td>Header</td><td>string</td><td>Wajib</td><td>Kirim Bearer diikuti ID token Firebase pengguna.</td></tr>
+                    <tr><th scope="row"><code>start</code></th><td>Query</td><td>string (ISO 8601 UTC)</td><td>Wajib</td><td>Awal rentang waktu pembuatan transaksi, termasuk waktu ini.</td></tr>
+                    <tr><th scope="row"><code>end</code></th><td>Query</td><td>string (ISO 8601 UTC)</td><td>Wajib</td><td>Akhir rentang yang tidak ikut dihitung. Maksimal 32 hari setelah start.</td></tr>
+                  </tbody>
+                </table>
+              </div>
               <figure class="example">
                 <figcaption>
                   <span>Contoh permintaan</span>
@@ -1650,6 +2020,30 @@ Content-Type: application/json; charset=utf-8
 Host: 127.0.0.1:3000
 Authorization: Bearer &lt;firebase-id-token&gt;</code></pre>
               </figure>
+            </div>
+            <div class="message-section">
+              <h3>Response</h3>
+              <div class="table-scroll response-table" tabindex="0" role="region" aria-label="Tabel response">
+                <table>
+                  <thead><tr><th scope="col">Nama</th><th scope="col">Tipe</th><th scope="col">Deskripsi</th></tr></thead>
+                  <tbody>
+                    <tr><th scope="row"><code>ok</code></th><td>boolean</td><td>Bernilai true jika operasi berhasil.</td></tr>
+                    <tr><th scope="row"><code>data</code></th><td>array&lt;object&gt;</td><td>Daftar transaksi yang cocok. Dapat berupa array kosong.</td></tr>
+                    <tr><th scope="row"><code>data[].id</code></th><td>string</td><td>ID dokumen transaksi. Gunakan sebagai cursor riwayat jika diperlukan.</td></tr>
+                    <tr><th scope="row"><code>data[].orderId</code></th><td>string</td><td>ID pesanan Midtrans.</td></tr>
+                    <tr><th scope="row"><code>data[].fineId</code></th><td>string atau null</td><td>ID denda yang terkait dengan transaksi.</td></tr>
+                    <tr><th scope="row"><code>data[].sessionId</code></th><td>string atau null</td><td>ID sesi yang memicu denda.</td></tr>
+                    <tr><th scope="row"><code>data[].sessionTitle</code></th><td>string atau null</td><td>Judul sesi yang tersimpan pada transaksi.</td></tr>
+                    <tr><th scope="row"><code>data[].labId</code></th><td>string atau null</td><td>ID laboratorium yang tersimpan pada transaksi.</td></tr>
+                    <tr><th scope="row"><code>data[].amount</code></th><td>integer atau null</td><td>Nominal pembayaran dalam rupiah.</td></tr>
+                    <tr><th scope="row"><code>data[].status</code></th><td>string atau null</td><td>Status transaksi, yaitu pending, success, atau failed.</td></tr>
+                    <tr><th scope="row"><code>data[].createdAt</code></th><td>string, number, atau null</td><td>Waktu pembuatan transaksi. Data lama dapat menyimpan waktu sebagai angka atau teks.</td></tr>
+                    <tr><th scope="row"><code>data[].paidAt</code></th><td>string, number, atau null</td><td>Waktu pelunasan jika tersedia. Data lama dapat memakai angka atau teks.</td></tr>
+                    <tr><th scope="row"><code>data[].duplicateSettlementOf</code></th><td>string atau null</td><td>ID pesanan lain yang tercatat melunasi denda yang sama.</td></tr>
+                    <tr><th scope="row"><code>data[].reconciliationStatus</code></th><td>string atau null</td><td>Status rekonsiliasi, yaitu manual_review, retry_scheduled, atau verified jika tersedia.</td></tr>
+                  </tbody>
+                </table>
+              </div>
               <figure class="example">
                 <figcaption>
                   <span>Contoh respons</span>
@@ -1695,21 +2089,20 @@ Content-Type: application/json; charset=utf-8
           <div class="endpoint">
             <p class="access">Firebase · 204</p>
             <p>Mendaftarkan <code>installationId</code> dan <code>expoPushToken</code>. <code>detachKey</code> bersifat opsional. Jika digunakan, buat 32 byte acak kriptografis dan enkode ke base64url tanpa padding. Buat kunci baru pada setiap login baru, lalu gunakan kunci yang sama saat memperbarui registrasi tersebut sebelum masa berlakunya habis dalam tujuh hari.</p>
-            <h3>Input</h3>
-            <div class="table-scroll" tabindex="0" role="region" aria-label="Tabel input">
-              <table>
-                <thead><tr><th scope="col">Input</th><th scope="col">Letak dan tipe</th><th scope="col">Ketentuan</th><th scope="col">Kegunaan</th></tr></thead>
-                <tbody>
-                  <tr><th scope="row"><code>Authorization</code></th><td>Header · string</td><td>Wajib</td><td>Kirim Bearer diikuti ID token Firebase pengguna.</td></tr>
-                  <tr><th scope="row"><code>Content-Type</code></th><td>Header · string</td><td>Wajib</td><td>Gunakan application/json untuk isi permintaan JSON.</td></tr>
-                  <tr><th scope="row"><code>installationId</code></th><td>JSON · string</td><td>Wajib</td><td>ID stabil instalasi, menggunakan 16–128 huruf A–Z atau a–z, angka, garis bawah, atau tanda hubung.</td></tr>
-                  <tr><th scope="row"><code>expoPushToken</code></th><td>JSON · string</td><td>Wajib</td><td>Token Expo untuk mengirim notifikasi ke instalasi ini.</td></tr>
-                  <tr><th scope="row"><code>detachKey</code></th><td>JSON · string</td><td>Opsional</td><td>Kunci pelepasan registrasi. Gunakan 32 byte acak dalam base64url tanpa padding (43 karakter).</td></tr>
-                </tbody>
-              </table>
-            </div>
-            <h3>Contoh HTTP</h3>
-            <div class="examples">
+            <div class="message-section">
+              <h3>Request</h3>
+              <div class="table-scroll request-table" tabindex="0" role="region" aria-label="Tabel request">
+                <table>
+                  <thead><tr><th scope="col">Nama</th><th scope="col">Letak</th><th scope="col">Tipe</th><th scope="col">Ketentuan</th><th scope="col">Deskripsi</th></tr></thead>
+                  <tbody>
+                    <tr><th scope="row"><code>Authorization</code></th><td>Header</td><td>string</td><td>Wajib</td><td>Kirim Bearer diikuti ID token Firebase pengguna.</td></tr>
+                    <tr><th scope="row"><code>Content-Type</code></th><td>Header</td><td>string</td><td>Wajib</td><td>Gunakan application/json untuk isi permintaan JSON.</td></tr>
+                    <tr><th scope="row"><code>installationId</code></th><td>JSON</td><td>string</td><td>Wajib</td><td>ID stabil instalasi, menggunakan 16–128 huruf A–Z atau a–z, angka, garis bawah, atau tanda hubung.</td></tr>
+                    <tr><th scope="row"><code>expoPushToken</code></th><td>JSON</td><td>string</td><td>Wajib</td><td>Token Expo untuk mengirim notifikasi ke instalasi ini.</td></tr>
+                    <tr><th scope="row"><code>detachKey</code></th><td>JSON</td><td>string</td><td>Opsional</td><td>Kunci pelepasan registrasi. Gunakan 32 byte acak dalam base64url tanpa padding (43 karakter).</td></tr>
+                  </tbody>
+                </table>
+              </div>
               <figure class="example">
                 <figcaption>
                   <span>Contoh permintaan</span>
@@ -1726,6 +2119,17 @@ Content-Type: application/json
   "detachKey": "&lt;kunci-pelepasan&gt;"
 }</code></pre>
               </figure>
+            </div>
+            <div class="message-section">
+              <h3>Response</h3>
+              <div class="table-scroll response-table" tabindex="0" role="region" aria-label="Tabel response">
+                <table>
+                  <thead><tr><th scope="col">Nama</th><th scope="col">Tipe</th><th scope="col">Deskripsi</th></tr></thead>
+                  <tbody>
+                    <tr><th scope="row"><code>Isi respons</code></th><td>—</td><td>HTTP 204 No Content. Server tidak mengirim isi respons.</td></tr>
+                  </tbody>
+                </table>
+              </div>
               <figure class="example">
                 <figcaption>
                   <span>Contoh respons</span>
@@ -1734,7 +2138,6 @@ Content-Type: application/json
                 <pre tabindex="0"><code>HTTP/1.1 204 No Content</code></pre>
               </figure>
             </div>
-            <p class="example-note">Respons <code>204</code> tidak memiliki isi.</p>
           </div>
         </details>
         <details>
@@ -1746,19 +2149,18 @@ Content-Type: application/json
           <div class="endpoint">
             <p class="access">Kunci pelepasan · 204</p>
             <p>Kirim <code>installationId</code> dan <code>detachKey</code> dari registrasi yang ingin dilepas. Permintaan tetap dapat dikirim setelah keluar dari Firebase. Percobaan ulang dengan kunci lama yang sudah dilepas juga mengembalikan <code>204</code>.</p>
-            <h3>Input</h3>
-            <div class="table-scroll" tabindex="0" role="region" aria-label="Tabel input">
-              <table>
-                <thead><tr><th scope="col">Input</th><th scope="col">Letak dan tipe</th><th scope="col">Ketentuan</th><th scope="col">Kegunaan</th></tr></thead>
-                <tbody>
-                  <tr><th scope="row"><code>Content-Type</code></th><td>Header · string</td><td>Wajib</td><td>Gunakan application/json untuk isi permintaan JSON.</td></tr>
-                  <tr><th scope="row"><code>installationId</code></th><td>JSON · string</td><td>Wajib</td><td>ID stabil instalasi, menggunakan 16–128 huruf A–Z atau a–z, angka, garis bawah, atau tanda hubung.</td></tr>
-                  <tr><th scope="row"><code>detachKey</code></th><td>JSON · string</td><td>Wajib</td><td>Kunci pelepasan registrasi. Gunakan 32 byte acak dalam base64url tanpa padding (43 karakter).</td></tr>
-                </tbody>
-              </table>
-            </div>
-            <h3>Contoh HTTP</h3>
-            <div class="examples">
+            <div class="message-section">
+              <h3>Request</h3>
+              <div class="table-scroll request-table" tabindex="0" role="region" aria-label="Tabel request">
+                <table>
+                  <thead><tr><th scope="col">Nama</th><th scope="col">Letak</th><th scope="col">Tipe</th><th scope="col">Ketentuan</th><th scope="col">Deskripsi</th></tr></thead>
+                  <tbody>
+                    <tr><th scope="row"><code>Content-Type</code></th><td>Header</td><td>string</td><td>Wajib</td><td>Gunakan application/json untuk isi permintaan JSON.</td></tr>
+                    <tr><th scope="row"><code>installationId</code></th><td>JSON</td><td>string</td><td>Wajib</td><td>ID stabil instalasi, menggunakan 16–128 huruf A–Z atau a–z, angka, garis bawah, atau tanda hubung.</td></tr>
+                    <tr><th scope="row"><code>detachKey</code></th><td>JSON</td><td>string</td><td>Wajib</td><td>Kunci pelepasan registrasi. Gunakan 32 byte acak dalam base64url tanpa padding (43 karakter).</td></tr>
+                  </tbody>
+                </table>
+              </div>
               <figure class="example">
                 <figcaption>
                   <span>Contoh permintaan</span>
@@ -1773,6 +2175,17 @@ Content-Type: application/json
   "detachKey": "&lt;kunci-pelepasan&gt;"
 }</code></pre>
               </figure>
+            </div>
+            <div class="message-section">
+              <h3>Response</h3>
+              <div class="table-scroll response-table" tabindex="0" role="region" aria-label="Tabel response">
+                <table>
+                  <thead><tr><th scope="col">Nama</th><th scope="col">Tipe</th><th scope="col">Deskripsi</th></tr></thead>
+                  <tbody>
+                    <tr><th scope="row"><code>Isi respons</code></th><td>—</td><td>HTTP 204 No Content. Server tidak mengirim isi respons.</td></tr>
+                  </tbody>
+                </table>
+              </div>
               <figure class="example">
                 <figcaption>
                   <span>Contoh respons</span>
@@ -1781,7 +2194,6 @@ Content-Type: application/json
                 <pre tabindex="0"><code>HTTP/1.1 204 No Content</code></pre>
               </figure>
             </div>
-            <p class="example-note">Respons <code>204</code> tidak memiliki isi.</p>
           </div>
         </details>
         <details>
@@ -1793,19 +2205,18 @@ Content-Type: application/json
           <div class="endpoint">
             <p class="access">Firebase · 204</p>
             <p>Kirim JSON berisi <code>installationId</code> untuk menghapus registrasi lama yang dibuat tanpa <code>detachKey</code>.</p>
-            <h3>Input</h3>
-            <div class="table-scroll" tabindex="0" role="region" aria-label="Tabel input">
-              <table>
-                <thead><tr><th scope="col">Input</th><th scope="col">Letak dan tipe</th><th scope="col">Ketentuan</th><th scope="col">Kegunaan</th></tr></thead>
-                <tbody>
-                  <tr><th scope="row"><code>Authorization</code></th><td>Header · string</td><td>Wajib</td><td>Kirim Bearer diikuti ID token Firebase pengguna.</td></tr>
-                  <tr><th scope="row"><code>Content-Type</code></th><td>Header · string</td><td>Wajib</td><td>Gunakan application/json untuk isi permintaan JSON.</td></tr>
-                  <tr><th scope="row"><code>installationId</code></th><td>JSON · string</td><td>Wajib</td><td>ID stabil instalasi, menggunakan 16–128 huruf A–Z atau a–z, angka, garis bawah, atau tanda hubung.</td></tr>
-                </tbody>
-              </table>
-            </div>
-            <h3>Contoh HTTP</h3>
-            <div class="examples">
+            <div class="message-section">
+              <h3>Request</h3>
+              <div class="table-scroll request-table" tabindex="0" role="region" aria-label="Tabel request">
+                <table>
+                  <thead><tr><th scope="col">Nama</th><th scope="col">Letak</th><th scope="col">Tipe</th><th scope="col">Ketentuan</th><th scope="col">Deskripsi</th></tr></thead>
+                  <tbody>
+                    <tr><th scope="row"><code>Authorization</code></th><td>Header</td><td>string</td><td>Wajib</td><td>Kirim Bearer diikuti ID token Firebase pengguna.</td></tr>
+                    <tr><th scope="row"><code>Content-Type</code></th><td>Header</td><td>string</td><td>Wajib</td><td>Gunakan application/json untuk isi permintaan JSON.</td></tr>
+                    <tr><th scope="row"><code>installationId</code></th><td>JSON</td><td>string</td><td>Wajib</td><td>ID stabil instalasi, menggunakan 16–128 huruf A–Z atau a–z, angka, garis bawah, atau tanda hubung.</td></tr>
+                  </tbody>
+                </table>
+              </div>
               <figure class="example">
                 <figcaption>
                   <span>Contoh permintaan</span>
@@ -1820,6 +2231,17 @@ Content-Type: application/json
   "installationId": "instalasi-LCI-123"
 }</code></pre>
               </figure>
+            </div>
+            <div class="message-section">
+              <h3>Response</h3>
+              <div class="table-scroll response-table" tabindex="0" role="region" aria-label="Tabel response">
+                <table>
+                  <thead><tr><th scope="col">Nama</th><th scope="col">Tipe</th><th scope="col">Deskripsi</th></tr></thead>
+                  <tbody>
+                    <tr><th scope="row"><code>Isi respons</code></th><td>—</td><td>HTTP 204 No Content. Server tidak mengirim isi respons.</td></tr>
+                  </tbody>
+                </table>
+              </div>
               <figure class="example">
                 <figcaption>
                   <span>Contoh respons</span>
@@ -1828,7 +2250,6 @@ Content-Type: application/json
                 <pre tabindex="0"><code>HTTP/1.1 204 No Content</code></pre>
               </figure>
             </div>
-            <p class="example-note">Respons <code>204</code> tidak memiliki isi.</p>
           </div>
         </details>
       </section>
@@ -1845,20 +2266,19 @@ Content-Type: application/json
           <div class="endpoint">
             <p class="access">Asprak yang ditugaskan · 200</p>
             <p>Menyetujui permohonan izin yang masih menunggu. Isi permintaan boleh kosong atau memuat <code>reviewNote</code> hingga 500 karakter setelah spasi di tepi dihapus.</p>
-            <h3>Input</h3>
-            <div class="table-scroll" tabindex="0" role="region" aria-label="Tabel input">
-              <table>
-                <thead><tr><th scope="col">Input</th><th scope="col">Letak dan tipe</th><th scope="col">Ketentuan</th><th scope="col">Kegunaan</th></tr></thead>
-                <tbody>
-                  <tr><th scope="row"><code>Authorization</code></th><td>Header · string</td><td>Wajib</td><td>Kirim Bearer diikuti ID token Firebase pengguna.</td></tr>
-                  <tr><th scope="row"><code>Content-Type</code></th><td>Header · string</td><td>Jika mengirim JSON</td><td>Gunakan application/json untuk isi permintaan JSON.</td></tr>
-                  <tr><th scope="row"><code>leaveId</code></th><td>Path · string</td><td>Wajib</td><td>Pasangan ID sesi dan UID praktikan dalam array JSON yang dienkode untuk URL.</td></tr>
-                  <tr><th scope="row"><code>reviewNote</code></th><td>JSON · string atau null</td><td>Opsional</td><td>Catatan persetujuan, maksimal 500 karakter setelah spasi di tepi dihapus. Terima teks, null, atau hilangkan kolom ini.</td></tr>
-                </tbody>
-              </table>
-            </div>
-            <h3>Contoh HTTP</h3>
-            <div class="examples">
+            <div class="message-section">
+              <h3>Request</h3>
+              <div class="table-scroll request-table" tabindex="0" role="region" aria-label="Tabel request">
+                <table>
+                  <thead><tr><th scope="col">Nama</th><th scope="col">Letak</th><th scope="col">Tipe</th><th scope="col">Ketentuan</th><th scope="col">Deskripsi</th></tr></thead>
+                  <tbody>
+                    <tr><th scope="row"><code>Authorization</code></th><td>Header</td><td>string</td><td>Wajib</td><td>Kirim Bearer diikuti ID token Firebase pengguna.</td></tr>
+                    <tr><th scope="row"><code>Content-Type</code></th><td>Header</td><td>string</td><td>Jika mengirim JSON</td><td>Gunakan application/json untuk isi permintaan JSON.</td></tr>
+                    <tr><th scope="row"><code>leaveId</code></th><td>Path</td><td>string</td><td>Wajib</td><td>Pasangan ID sesi dan UID praktikan dalam array JSON yang dienkode untuk URL.</td></tr>
+                    <tr><th scope="row"><code>reviewNote</code></th><td>JSON</td><td>string atau null</td><td>Opsional</td><td>Catatan persetujuan, maksimal 500 karakter setelah spasi di tepi dihapus. Terima teks, null, atau hilangkan kolom ini.</td></tr>
+                  </tbody>
+                </table>
+              </div>
               <figure class="example">
                 <figcaption>
                   <span>Contoh permintaan</span>
@@ -1873,6 +2293,26 @@ Content-Type: application/json
   "reviewNote": "Surat keterangan sudah diperiksa."
 }</code></pre>
               </figure>
+            </div>
+            <div class="message-section">
+              <h3>Response</h3>
+              <div class="table-scroll response-table" tabindex="0" role="region" aria-label="Tabel response">
+                <table>
+                  <thead><tr><th scope="col">Nama</th><th scope="col">Tipe</th><th scope="col">Deskripsi</th></tr></thead>
+                  <tbody>
+                    <tr><th scope="row"><code>ok</code></th><td>boolean</td><td>Bernilai true jika operasi berhasil.</td></tr>
+                    <tr><th scope="row"><code>data</code></th><td>object</td><td>Hasil operasi.</td></tr>
+                    <tr><th scope="row"><code>data.sessionId</code></th><td>string</td><td>ID sesi yang terkait dengan permohonan izin.</td></tr>
+                    <tr><th scope="row"><code>data.studentId</code></th><td>string</td><td>UID praktikan yang mengajukan izin.</td></tr>
+                    <tr><th scope="row"><code>data.status</code></th><td>string</td><td>Keputusan yang tersimpan, yaitu approved.</td></tr>
+                    <tr><th scope="row"><code>data.reviewedBy</code></th><td>string</td><td>UID Asprak yang mengambil keputusan.</td></tr>
+                    <tr><th scope="row"><code>data.reviewNote</code></th><td>string atau null</td><td>Catatan keputusan setelah spasi di tepi dihapus.</td></tr>
+                    <tr><th scope="row"><code>data.notification</code></th><td>object</td><td>Informasi antrean pemberitahuan kepada praktikan.</td></tr>
+                    <tr><th scope="row"><code>data.notification.status</code></th><td>string</td><td>Bernilai queued jika pemberitahuan masuk antrean.</td></tr>
+                    <tr><th scope="row"><code>data.notification.jobId</code></th><td>string</td><td>ID pekerjaan notifikasi.</td></tr>
+                  </tbody>
+                </table>
+              </div>
               <figure class="example">
                 <figcaption>
                   <span>Contoh respons</span>
@@ -1908,20 +2348,19 @@ Content-Type: application/json; charset=utf-8
           <div class="endpoint">
             <p class="access">Asprak yang ditugaskan · 200</p>
             <p>Menolak permohonan izin yang masih menunggu. <code>reviewNote</code> wajib diisi dengan 5–500 karakter setelah spasi di tepi dihapus.</p>
-            <h3>Input</h3>
-            <div class="table-scroll" tabindex="0" role="region" aria-label="Tabel input">
-              <table>
-                <thead><tr><th scope="col">Input</th><th scope="col">Letak dan tipe</th><th scope="col">Ketentuan</th><th scope="col">Kegunaan</th></tr></thead>
-                <tbody>
-                  <tr><th scope="row"><code>Authorization</code></th><td>Header · string</td><td>Wajib</td><td>Kirim Bearer diikuti ID token Firebase pengguna.</td></tr>
-                  <tr><th scope="row"><code>Content-Type</code></th><td>Header · string</td><td>Wajib</td><td>Gunakan application/json untuk isi permintaan JSON.</td></tr>
-                  <tr><th scope="row"><code>leaveId</code></th><td>Path · string</td><td>Wajib</td><td>Pasangan ID sesi dan UID praktikan dalam array JSON yang dienkode untuk URL.</td></tr>
-                  <tr><th scope="row"><code>reviewNote</code></th><td>JSON · string</td><td>Wajib</td><td>Alasan penolakan untuk praktikan. Gunakan 5–500 karakter setelah spasi di tepi dihapus.</td></tr>
-                </tbody>
-              </table>
-            </div>
-            <h3>Contoh HTTP</h3>
-            <div class="examples">
+            <div class="message-section">
+              <h3>Request</h3>
+              <div class="table-scroll request-table" tabindex="0" role="region" aria-label="Tabel request">
+                <table>
+                  <thead><tr><th scope="col">Nama</th><th scope="col">Letak</th><th scope="col">Tipe</th><th scope="col">Ketentuan</th><th scope="col">Deskripsi</th></tr></thead>
+                  <tbody>
+                    <tr><th scope="row"><code>Authorization</code></th><td>Header</td><td>string</td><td>Wajib</td><td>Kirim Bearer diikuti ID token Firebase pengguna.</td></tr>
+                    <tr><th scope="row"><code>Content-Type</code></th><td>Header</td><td>string</td><td>Wajib</td><td>Gunakan application/json untuk isi permintaan JSON.</td></tr>
+                    <tr><th scope="row"><code>leaveId</code></th><td>Path</td><td>string</td><td>Wajib</td><td>Pasangan ID sesi dan UID praktikan dalam array JSON yang dienkode untuk URL.</td></tr>
+                    <tr><th scope="row"><code>reviewNote</code></th><td>JSON</td><td>string</td><td>Wajib</td><td>Alasan penolakan untuk praktikan. Gunakan 5–500 karakter setelah spasi di tepi dihapus.</td></tr>
+                  </tbody>
+                </table>
+              </div>
               <figure class="example">
                 <figcaption>
                   <span>Contoh permintaan</span>
@@ -1936,6 +2375,26 @@ Content-Type: application/json
   "reviewNote": "Mohon lampirkan surat keterangan yang sesuai."
 }</code></pre>
               </figure>
+            </div>
+            <div class="message-section">
+              <h3>Response</h3>
+              <div class="table-scroll response-table" tabindex="0" role="region" aria-label="Tabel response">
+                <table>
+                  <thead><tr><th scope="col">Nama</th><th scope="col">Tipe</th><th scope="col">Deskripsi</th></tr></thead>
+                  <tbody>
+                    <tr><th scope="row"><code>ok</code></th><td>boolean</td><td>Bernilai true jika operasi berhasil.</td></tr>
+                    <tr><th scope="row"><code>data</code></th><td>object</td><td>Hasil operasi.</td></tr>
+                    <tr><th scope="row"><code>data.sessionId</code></th><td>string</td><td>ID sesi yang terkait dengan permohonan izin.</td></tr>
+                    <tr><th scope="row"><code>data.studentId</code></th><td>string</td><td>UID praktikan yang mengajukan izin.</td></tr>
+                    <tr><th scope="row"><code>data.status</code></th><td>string</td><td>Keputusan yang tersimpan, yaitu rejected.</td></tr>
+                    <tr><th scope="row"><code>data.reviewedBy</code></th><td>string</td><td>UID Asprak yang mengambil keputusan.</td></tr>
+                    <tr><th scope="row"><code>data.reviewNote</code></th><td>string</td><td>Catatan keputusan setelah spasi di tepi dihapus.</td></tr>
+                    <tr><th scope="row"><code>data.notification</code></th><td>object</td><td>Informasi antrean pemberitahuan kepada praktikan.</td></tr>
+                    <tr><th scope="row"><code>data.notification.status</code></th><td>string</td><td>Bernilai queued jika pemberitahuan masuk antrean.</td></tr>
+                    <tr><th scope="row"><code>data.notification.jobId</code></th><td>string</td><td>ID pekerjaan notifikasi.</td></tr>
+                  </tbody>
+                </table>
+              </div>
               <figure class="example">
                 <figcaption>
                   <span>Contoh respons</span>
@@ -1968,7 +2427,17 @@ Content-Type: application/json; charset=utf-8
       <section id="galat">
         <h2>Respons galat</h2>
         <p>Gunakan status HTTP dan <code>error.code</code> untuk menentukan tindakan aplikasi. Pesan yang diterima dari server dapat berbahasa Inggris.</p>
-        <pre><code>{"ok":false,"error":{"code":"NOT_FOUND","message":"Route not found."}}</code></pre>
+        <div class="table-scroll response-table" tabindex="0" role="region" aria-label="Tabel respons galat">
+          <table>
+            <thead><tr><th scope="col">Nama</th><th scope="col">Tipe</th><th scope="col">Deskripsi</th></tr></thead>
+            <tbody>
+              <tr><th scope="row"><code>ok</code></th><td>boolean</td><td>Bernilai false saat server mengembalikan galat.</td></tr>
+              <tr><th scope="row"><code>error</code></th><td>object</td><td>Rincian galat dari server.</td></tr>
+              <tr><th scope="row"><code>error.code</code></th><td>string</td><td>Kode galat yang dapat digunakan untuk menentukan tindakan aplikasi.</td></tr>
+              <tr><th scope="row"><code>error.message</code></th><td>string</td><td>Pesan untuk membantu memahami penyebab galat.</td></tr>
+            </tbody>
+          </table>
+        </div>
         <table>
           <thead><tr><th scope="col">HTTP</th><th scope="col">Kondisi</th></tr></thead>
           <tbody>
@@ -1987,6 +2456,8 @@ Content-Type: application/json; charset=utf-8
             <tr><th scope="row">503</th><td><code>SERVICE_UNAVAILABLE</code>. Layanan atau konfigurasi yang diperlukan belum tersedia.</td></tr>
           </tbody>
         </table>
+        <h3>Contoh respons galat</h3>
+        <pre><code>{"ok":false,"error":{"code":"NOT_FOUND","message":"Route not found."}}</code></pre>
         <p>Rute API dibatasi hingga 120 permintaan per IP per menit per proses. Registrasi dan penghapusan token perangkat juga berbagi batas 20 permintaan per UID per menit per proses.</p>
         <p><a class="button" href="#atas">Kembali ke atas</a></p>
       </section>
