@@ -38,6 +38,9 @@ app.get("/payment-return.html", (_req, res) => {
     res.set("Content-Language", "id");
     res.sendFile(path.resolve(import.meta.dirname, "../public/postman.json"));
   });
+  app.get("/api/v1/docs/labcheckin-logo.png", (_req, res) => {
+    res.sendFile(path.resolve(import.meta.dirname, "../public/labcheckin-logo.png"));
+  });
   app.use(
     "/api/v1/",
     createRateLimiter(),

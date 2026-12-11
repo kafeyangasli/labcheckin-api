@@ -22,6 +22,7 @@ COPY --from=build /app/dist ./dist
 COPY public/payment-return.html ./public/payment-return.html
 COPY public/api-docs.html ./public/api-docs.html
 COPY public/postman.json ./public/postman.json
+COPY public/labcheckin-logo.png ./public/labcheckin-logo.png
 
 USER node
 CMD ["node", "dist/index.js"]

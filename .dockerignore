@@ -10,6 +10,7 @@
 !public/payment-return.html
 !public/api-docs.html
 !public/postman.json
+!public/labcheckin-logo.png
 
 src/**/.env
 src/**/.env.*

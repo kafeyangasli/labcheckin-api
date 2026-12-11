@@ -26,6 +26,8 @@
     .skip { position: absolute; inset-inline-start: 1rem; transform: translateY(-120%); background: var(--surface); padding: .5rem 1rem; }
     .skip:focus { transform: translateY(.5rem); }
     .hero { background: #132b48; color: #fff; border-bottom: .25rem solid var(--accent); padding-block: clamp(2.5rem, 6vw, 5rem); }
+    .hero-brand { display: flex; align-items: center; gap: .9rem; }
+    .hero-logo { flex: none; width: clamp(3.5rem, 7vw, 5.5rem); height: auto; border-radius: .7rem; background: var(--surface); }
     .hero h1 { margin: 0; font-size: clamp(2.1rem, 6vw, 4.3rem); letter-spacing: -.055em; line-height: 1.08; }
     .hero p { color: #dbe7f5; max-width: 44rem; margin-block: 1rem 1.35rem; }
     .button {
@@ -51,21 +53,29 @@
     .hero-actions { display: flex; flex-wrap: wrap; gap: .65rem; }
     .hero .download { background: var(--surface); border-color: var(--surface); }
     .hero .download:hover { background: #eaf0f8; }
-    .layout { display: grid; grid-template-columns: 12rem minmax(0, 1fr); gap: clamp(1.75rem, 5vw, 4.5rem); padding-block: 2.5rem 4rem; }
-    nav { position: sticky; top: 1.25rem; max-height: calc(100vh - 2.5rem); overflow: auto; align-self: start; padding: .35rem; }
-    nav h2 { margin: 0 0 .5rem; font-size: 1rem; }
-    nav ul { display: grid; gap: .35rem; list-style: none; margin: 0; padding: 0; }
-    nav .button { width: 100%; justify-content: flex-start; }
+    .layout { display: grid; grid-template-columns: minmax(11rem, 24%) minmax(0, 1fr); gap: clamp(1.75rem, 5vw, 4.5rem); padding-block: 2.5rem 4rem; }
+    .toc { position: sticky; top: 1.25rem; max-height: calc(100vh - 2.5rem); overflow: auto; align-self: start; padding: .35rem; font-size: .9rem; }
+    .toc h2 { margin: 0 0 .5rem; font-size: 1rem; }
+    .toc ul { margin: 0; padding-inline-start: 1.15rem; }
+    .toc > ul { padding-inline-start: 0; list-style: none; }
+    .toc li { margin-block: .35rem; }
+    .toc details { margin: 0; border: 0; background: transparent; }
+    .toc summary { display: list-item; width: fit-content; padding: 0; background: transparent; list-style: revert; font-weight: 600; }
+    .toc summary:hover { background: transparent; color: var(--link); }
+    .toc summary::-webkit-details-marker { display: revert; }
+    .toc-route { display: block; color: var(--muted); }
     section { scroll-margin-top: 1rem; }
     section + section { margin-top: 2.75rem; }
     main h2 { margin: 0 0 .45rem; font-size: clamp(1.45rem, 3vw, 2rem); letter-spacing: -.03em; line-height: 1.25; }
     main h3 { margin: 1.15rem 0 .5rem; font-size: 1rem; }
     p { margin: .55rem 0 .8rem; }
     code { font: .88em/1.65 var(--mono); overflow-wrap: anywhere; }
-    :not(pre, .endpoint-name) > code { padding: .12em .28em; border-radius: .25rem; background: #eaf0f8; }
+    :not(pre, .endpoint-name, .toc-route) > code { padding: .12em .28em; border-radius: .25rem; background: #eaf0f8; }
     pre { overflow: auto; background: #152a42; color: #eff5ff; padding: .9rem 1rem; border-radius: .55rem; margin: .6rem 0 1rem; }
     pre code { overflow-wrap: normal; }
     details { background: var(--surface); border: 1px solid var(--line); border-radius: .55rem; margin-block: .55rem; }
+    main details { scroll-margin-top: 1rem; }
+    main details:target { border-color: var(--link); }
     summary {
       display: grid;
       grid-template-columns: 3.4rem minmax(0, 1fr) auto;
@@ -144,12 +154,12 @@
 
     @media (max-width: 48rem) {
       .layout { grid-template-columns: minmax(0, 1fr); }
-      nav { position: static; max-height: none; padding-bottom: 1rem; border-bottom: 1px solid var(--line); }
-      nav ul { display: flex; flex-wrap: wrap; }
+      .toc { position: static; max-height: none; padding-bottom: 1rem; border-bottom: 1px solid var(--line); }
     }
 
     @media (max-width: 32rem) {
       summary { grid-template-columns: 3rem minmax(0, 1fr) auto; gap: .5rem; }
+      .hero-brand { align-items: flex-start; }
     }
   </style>
 </head>
@@ -157,7 +167,10 @@
   <a class="button skip" href="#isi">Lewati ke isi dokumentasi</a>
   <header class="hero" id="atas">
     <div class="wrap">
-      <h1>Dokumentasi API LabCheckIn</h1>
+      <div class="hero-brand">
+        <img class="hero-logo" src="/api/v1/docs/labcheckin-logo.png" width="1000" height="1000" alt="">
+        <h1>Dokumentasi API LabCheckIn</h1>
+      </div>
       <p>Referensi REST API untuk presensi praktikum, penjadwalan laboratorium, perizinan, pembayaran denda, dan notifikasi perangkat.</p>
       <div class="hero-actions">
         <a class="button" href="#mulai">Mulai integrasi</a>
@@ -167,18 +180,91 @@
   </header>
 
   <div class="layout wrap">
-    <nav aria-labelledby="daftar-isi">
+    <nav class="toc" aria-labelledby="daftar-isi">
       <h2 id="daftar-isi">Daftar isi</h2>
       <ul>
-        <li><a class="button" href="#mulai">Mulai integrasi</a></li>
-        <li><a class="button" href="#umum">Umum</a></li>
-        <li><a class="button" href="#katalog">Kelas dan laboratorium</a></li>
-        <li><a class="button" href="#sesi">Sesi dan jadwal</a></li>
-        <li><a class="button" href="#presensi">Presensi</a></li>
-        <li><a class="button" href="#pembayaran">Pembayaran</a></li>
-        <li><a class="button" href="#perangkat">Token perangkat</a></li>
-        <li><a class="button" href="#izin">Peninjauan izin</a></li>
-        <li><a class="button" href="#galat">Respons galat</a></li>
+        <li><a href="#mulai">Mulai integrasi</a></li>
+        <li>
+          <details>
+            <summary>Umum</summary>
+            <ul>
+              <li><a href="#get-health">Cek kesehatan server</a><span class="toc-route"><code>GET /health</code></span></li>
+              <li><a href="#get-api-v1-auth-me">Lihat identitas pengguna</a><span class="toc-route"><code>GET /api/v1/auth/me</code></span></li>
+              <li><a href="#get-payment-return-html">Buka halaman pengembalian pembayaran</a><span class="toc-route"><code>GET /payment-return.html</code></span></li>
+            </ul>
+          </details>
+        </li>
+        <li>
+          <details>
+            <summary>Kelas dan laboratorium</summary>
+            <ul>
+              <li><a href="#post-api-v1-classes">Buat kelas</a><span class="toc-route"><code>POST /api/v1/classes</code></span></li>
+              <li><a href="#patch-api-v1-classes-classid">Ubah atau arsipkan kelas</a><span class="toc-route"><code>PATCH /api/v1/classes/:classId</code></span></li>
+              <li><a href="#post-api-v1-laboratories">Buat laboratorium</a><span class="toc-route"><code>POST /api/v1/laboratories</code></span></li>
+              <li><a href="#patch-api-v1-laboratories-labid">Ubah laboratorium</a><span class="toc-route"><code>PATCH /api/v1/laboratories/:labId</code></span></li>
+              <li><a href="#delete-api-v1-laboratories-labid">Hapus laboratorium</a><span class="toc-route"><code>DELETE /api/v1/laboratories/:labId</code></span></li>
+            </ul>
+          </details>
+        </li>
+        <li>
+          <details>
+            <summary>Sesi dan jadwal</summary>
+            <ul>
+              <li><a href="#post-api-v1-sessions-availability">Cek ketersediaan ruangan</a><span class="toc-route"><code>POST /api/v1/sessions/availability</code></span></li>
+              <li><a href="#post-api-v1-sessions">Buat sesi praktikum</a><span class="toc-route"><code>POST /api/v1/sessions</code></span></li>
+              <li><a href="#post-api-v1-sessions-sessionid-open">Buka sesi presensi</a><span class="toc-route"><code>POST /api/v1/sessions/:sessionId/open</code></span></li>
+              <li><a href="#patch-api-v1-sessions-sessionid-schedule">Ajukan perubahan jadwal</a><span class="toc-route"><code>PATCH /api/v1/sessions/:sessionId/schedule</code></span></li>
+              <li><a href="#get-api-v1-sessions-sessionid-schedule">Lihat status usulan jadwal</a><span class="toc-route"><code>GET /api/v1/sessions/:sessionId/schedule</code></span></li>
+              <li><a href="#get-api-v1-sessions-schedule-requests">Lihat daftar usulan jadwal</a><span class="toc-route"><code>GET /api/v1/sessions/schedule-requests</code></span></li>
+              <li><a href="#post-api-v1-sessions-schedule-requests-requestid-decision">Putuskan usulan jadwal</a><span class="toc-route"><code>POST /api/v1/sessions/schedule-requests/:requestId/decision</code></span></li>
+              <li><a href="#get-api-v1-sessions-sessionid-historical-class">Lihat informasi kelas pada sesi</a><span class="toc-route"><code>GET /api/v1/sessions/:sessionId/historical-class</code></span></li>
+            </ul>
+          </details>
+        </li>
+        <li>
+          <details>
+            <summary>Presensi</summary>
+            <ul>
+              <li><a href="#qr-terbit">Terbitkan QR presensi</a><span class="toc-route"><code>POST /api/v1/attendance/qr/issue</code></span></li>
+              <li><a href="#post-api-v1-attendance-qr-active">Ambil kembali QR aktif</a><span class="toc-route"><code>POST /api/v1/attendance/qr/active</code></span></li>
+              <li><a href="#post-api-v1-attendance-qr-validate">Validasi QR hasil pemindaian</a><span class="toc-route"><code>POST /api/v1/attendance/qr/validate</code></span></li>
+              <li><a href="#post-api-v1-attendance-check-in">Catat kehadiran praktikan</a><span class="toc-route"><code>POST /api/v1/attendance/check-in</code></span></li>
+            </ul>
+          </details>
+        </li>
+        <li>
+          <details>
+            <summary>Pembayaran</summary>
+            <ul>
+              <li><a href="#post-api-v1-payments-create-transaction">Buat checkout denda</a><span class="toc-route"><code>POST /api/v1/payments/create-transaction</code></span></li>
+              <li><a href="#post-api-v1-payments-midtrans-webhook">Terima notifikasi Midtrans</a><span class="toc-route"><code>POST /api/v1/payments/midtrans-webhook</code></span></li>
+              <li><a href="#get-api-v1-payments-orderid-status">Periksa status ke Midtrans</a><span class="toc-route"><code>GET /api/v1/payments/:orderId/status</code></span></li>
+              <li><a href="#get-api-v1-payments-orderid-snapshot">Baca status tersimpan</a><span class="toc-route"><code>GET /api/v1/payments/:orderId/snapshot</code></span></li>
+              <li><a href="#get-api-v1-payments-history">Lihat riwayat pembayaran</a><span class="toc-route"><code>GET /api/v1/payments/history</code></span></li>
+              <li><a href="#get-api-v1-payments-coordinator-report">Lihat rekap pembayaran</a><span class="toc-route"><code>GET /api/v1/payments/coordinator-report</code></span></li>
+            </ul>
+          </details>
+        </li>
+        <li>
+          <details>
+            <summary>Token perangkat</summary>
+            <ul>
+              <li><a href="#post-api-device-tokens">Daftarkan token push</a><span class="toc-route"><code>POST /api/device-tokens</code></span></li>
+              <li><a href="#post-api-device-tokens-detach">Lepas registrasi dengan kunci</a><span class="toc-route"><code>POST /api/device-tokens/detach</code></span></li>
+              <li><a href="#delete-api-device-tokens">Hapus registrasi perangkat lama</a><span class="toc-route"><code>DELETE /api/device-tokens</code></span></li>
+            </ul>
+          </details>
+        </li>
+        <li>
+          <details>
+            <summary>Peninjauan izin</summary>
+            <ul>
+              <li><a href="#post-api-leave-leaveid-approve">Setujui permohonan izin</a><span class="toc-route"><code>POST /api/leave/:leaveId/approve</code></span></li>
+              <li><a href="#post-api-leave-leaveid-reject">Tolak permohonan izin</a><span class="toc-route"><code>POST /api/leave/:leaveId/reject</code></span></li>
+            </ul>
+          </details>
+        </li>
+        <li><a href="#galat">Respons galat</a></li>
       </ul>
     </nav>
 
@@ -197,7 +283,7 @@
       <section id="umum">
         <h2>Umum</h2>
         <p>Pilih baris endpoint untuk membuka atau menutup bagian Request dan Response.</p>
-        <details>
+        <details id="get-health" tabindex="-1">
           <summary>
             <b class="get">GET</b>
             <span class="endpoint-name"><strong>Cek kesehatan server</strong><code>/health</code></span>
@@ -243,7 +329,7 @@ Content-Type: application/json; charset=utf-8
             </div>
           </div>
         </details>
-        <details>
+        <details id="get-api-v1-auth-me" tabindex="-1">
           <summary>
             <b class="get">GET</b>
             <span class="endpoint-name"><strong>Lihat identitas pengguna</strong><code>/api/v1/auth/me</code></span>
@@ -302,7 +388,7 @@ Content-Type: application/json; charset=utf-8
             </div>
           </div>
         </details>
-        <details>
+        <details id="get-payment-return-html" tabindex="-1">
           <summary>
             <b class="get">GET</b>
             <span class="endpoint-name"><strong>Buka halaman pengembalian pembayaran</strong><code>/payment-return.html</code></span>
@@ -353,7 +439,7 @@ Content-Type: text/html; charset=utf-8
       <section id="katalog">
         <h2>Kelas dan laboratorium</h2>
         <p>Aslab dapat mengelola katalog melalui rute berikut. Kode kelas aktif dan ID geotag laboratorium aktif harus unik. Pemeriksaan mengabaikan kapitalisasi dan spasi di awal atau akhir.</p>
-        <details>
+        <details id="post-api-v1-classes" tabindex="-1">
           <summary>
             <b class="post">POST</b>
             <span class="endpoint-name"><strong>Buat kelas</strong><code>/api/v1/classes</code></span>
@@ -433,7 +519,7 @@ Content-Type: application/json; charset=utf-8
             </div>
           </div>
         </details>
-        <details>
+        <details id="patch-api-v1-classes-classid" tabindex="-1">
           <summary>
             <b class="patch">PATCH</b>
             <span class="endpoint-name"><strong>Ubah atau arsipkan kelas</strong><code>/api/v1/classes/:classId</code></span>
@@ -498,7 +584,7 @@ Content-Type: application/json
             </div>
           </div>
         </details>
-        <details>
+        <details id="post-api-v1-laboratories" tabindex="-1">
           <summary>
             <b class="post">POST</b>
             <span class="endpoint-name"><strong>Buat laboratorium</strong><code>/api/v1/laboratories</code></span>
@@ -575,7 +661,7 @@ Content-Type: application/json; charset=utf-8
             </div>
           </div>
         </details>
-        <details>
+        <details id="patch-api-v1-laboratories-labid" tabindex="-1">
           <summary>
             <b class="patch">PATCH</b>
             <span class="endpoint-name"><strong>Ubah laboratorium</strong><code>/api/v1/laboratories/:labId</code></span>
@@ -640,7 +726,7 @@ Content-Type: application/json
             </div>
           </div>
         </details>
-        <details>
+        <details id="delete-api-v1-laboratories-labid" tabindex="-1">
           <summary>
             <b class="delete">DELETE</b>
             <span class="endpoint-name"><strong>Hapus laboratorium</strong><code>/api/v1/laboratories/:labId</code></span>
@@ -695,7 +781,7 @@ Authorization: Bearer &lt;firebase-id-token&gt;</code></pre>
       <section id="sesi">
         <h2>Sesi dan jadwal</h2>
         <p>Kirim <code>startsAt</code> dan <code>endsAt</code> dalam format UTC ISO 8601 dengan milidetik, seperti keluaran <code>Date.toISOString()</code>. Sesi yang bersebelahan dapat menggunakan ruang yang sama.</p>
-        <details>
+        <details id="post-api-v1-sessions-availability" tabindex="-1">
           <summary>
             <b class="post">POST</b>
             <span class="endpoint-name"><strong>Cek ketersediaan ruangan</strong><code>/api/v1/sessions/availability</code></span>
@@ -768,7 +854,7 @@ Content-Type: application/json; charset=utf-8
             </div>
           </div>
         </details>
-        <details>
+        <details id="post-api-v1-sessions" tabindex="-1">
           <summary>
             <b class="post">POST</b>
             <span class="endpoint-name"><strong>Buat sesi praktikum</strong><code>/api/v1/sessions</code></span>
@@ -846,7 +932,7 @@ Content-Type: application/json; charset=utf-8
             </div>
           </div>
         </details>
-        <details>
+        <details id="post-api-v1-sessions-sessionid-open" tabindex="-1">
           <summary>
             <b class="post">POST</b>
             <span class="endpoint-name"><strong>Buka sesi presensi</strong><code>/api/v1/sessions/:sessionId/open</code></span>
@@ -934,7 +1020,7 @@ Content-Type: application/json; charset=utf-8
             </div>
           </div>
         </details>
-        <details>
+        <details id="patch-api-v1-sessions-sessionid-schedule" tabindex="-1">
           <summary>
             <b class="patch">PATCH</b>
             <span class="endpoint-name"><strong>Ajukan perubahan jadwal</strong><code>/api/v1/sessions/:sessionId/schedule</code></span>
@@ -1007,7 +1093,7 @@ Content-Type: application/json; charset=utf-8
             </div>
           </div>
         </details>
-        <details>
+        <details id="get-api-v1-sessions-sessionid-schedule" tabindex="-1">
           <summary>
             <b class="get">GET</b>
             <span class="endpoint-name"><strong>Lihat status usulan jadwal</strong><code>/api/v1/sessions/:sessionId/schedule</code></span>
@@ -1071,7 +1157,7 @@ Content-Type: application/json; charset=utf-8
             </div>
           </div>
         </details>
-        <details>
+        <details id="get-api-v1-sessions-schedule-requests" tabindex="-1">
           <summary>
             <b class="get">GET</b>
             <span class="endpoint-name"><strong>Lihat daftar usulan jadwal</strong><code>/api/v1/sessions/schedule-requests</code></span>
@@ -1180,7 +1266,7 @@ Content-Type: application/json; charset=utf-8
             </div>
           </div>
         </details>
-        <details>
+        <details id="post-api-v1-sessions-schedule-requests-requestid-decision" tabindex="-1">
           <summary>
             <b class="post">POST</b>
             <span class="endpoint-name"><strong>Putuskan usulan jadwal</strong><code>/api/v1/sessions/schedule-requests/:requestId/decision</code></span>
@@ -1256,7 +1342,7 @@ Content-Type: application/json; charset=utf-8
             </div>
           </div>
         </details>
-        <details>
+        <details id="get-api-v1-sessions-sessionid-historical-class" tabindex="-1">
           <summary>
             <b class="get">GET</b>
             <span class="endpoint-name"><strong>Lihat informasi kelas pada sesi</strong><code>/api/v1/sessions/:sessionId/historical-class</code></span>
@@ -1325,7 +1411,7 @@ Content-Type: application/json; charset=utf-8
       <section id="presensi">
         <h2>Presensi</h2>
         <p>Operasi QR dan check-in memerlukan sesi terbuka, kelas aktif, dan laboratorium aktif dengan area presensi yang valid.</p>
-        <details id="qr-terbit">
+        <details id="qr-terbit" tabindex="-1">
           <summary>
             <b class="post">POST</b>
             <span class="endpoint-name"><strong>Terbitkan QR presensi</strong><code>/api/v1/attendance/qr/issue</code></span>
@@ -1392,7 +1478,7 @@ Content-Type: application/json; charset=utf-8
             </div>
           </div>
         </details>
-        <details>
+        <details id="post-api-v1-attendance-qr-active" tabindex="-1">
           <summary>
             <b class="post">POST</b>
             <span class="endpoint-name"><strong>Ambil kembali QR aktif</strong><code>/api/v1/attendance/qr/active</code></span>
@@ -1469,7 +1555,7 @@ Content-Type: application/json; charset=utf-8
             </div>
           </div>
         </details>
-        <details>
+        <details id="post-api-v1-attendance-qr-validate" tabindex="-1">
           <summary>
             <b class="post">POST</b>
             <span class="endpoint-name"><strong>Validasi QR hasil pemindaian</strong><code>/api/v1/attendance/qr/validate</code></span>
@@ -1539,7 +1625,7 @@ Content-Type: application/json; charset=utf-8
             </div>
           </div>
         </details>
-        <details>
+        <details id="post-api-v1-attendance-check-in" tabindex="-1">
           <summary>
             <b class="post">POST</b>
             <span class="endpoint-name"><strong>Catat kehadiran praktikan</strong><code>/api/v1/attendance/check-in</code></span>
@@ -1634,7 +1720,7 @@ Content-Type: application/json; charset=utf-8
       <section id="pembayaran">
         <h2>Pembayaran</h2>
         <p>LabCheckIn terhubung ke Midtrans Sandbox. Gunakan <code>orderId</code> dari hasil checkout untuk memeriksa status pesanan.</p>
-        <details>
+        <details id="post-api-v1-payments-create-transaction" tabindex="-1">
           <summary>
             <b class="post">POST</b>
             <span class="endpoint-name"><strong>Buat checkout denda</strong><code>/api/v1/payments/create-transaction</code></span>
@@ -1710,7 +1796,7 @@ Content-Type: application/json; charset=utf-8
             </div>
           </div>
         </details>
-        <details>
+        <details id="post-api-v1-payments-midtrans-webhook" tabindex="-1">
           <summary>
             <b class="post">POST</b>
             <span class="endpoint-name"><strong>Terima notifikasi Midtrans</strong><code>/api/v1/payments/midtrans-webhook</code></span>
@@ -1777,7 +1863,7 @@ Content-Type: application/json; charset=utf-8
             </div>
           </div>
         </details>
-        <details>
+        <details id="get-api-v1-payments-orderid-status" tabindex="-1">
           <summary>
             <b class="get">GET</b>
             <span class="endpoint-name"><strong>Periksa status ke Midtrans</strong><code>/api/v1/payments/:orderId/status</code></span>
@@ -1843,7 +1929,7 @@ Content-Type: application/json; charset=utf-8
             </div>
           </div>
         </details>
-        <details>
+        <details id="get-api-v1-payments-orderid-snapshot" tabindex="-1">
           <summary>
             <b class="get">GET</b>
             <span class="endpoint-name"><strong>Baca status tersimpan</strong><code>/api/v1/payments/:orderId/snapshot</code></span>
@@ -1909,7 +1995,7 @@ Content-Type: application/json; charset=utf-8
             </div>
           </div>
         </details>
-        <details>
+        <details id="get-api-v1-payments-history" tabindex="-1">
           <summary>
             <b class="get">GET</b>
             <span class="endpoint-name"><strong>Lihat riwayat pembayaran</strong><code>/api/v1/payments/history</code></span>
@@ -1990,7 +2076,7 @@ Content-Type: application/json; charset=utf-8
             </div>
           </div>
         </details>
-        <details>
+        <details id="get-api-v1-payments-coordinator-report" tabindex="-1">
           <summary>
             <b class="get">GET</b>
             <span class="endpoint-name"><strong>Lihat rekap pembayaran</strong><code>/api/v1/payments/coordinator-report</code></span>
@@ -2080,7 +2166,7 @@ Content-Type: application/json; charset=utf-8
       <section id="perangkat">
         <h2>Token perangkat</h2>
         <p>Simpan <code>installationId</code> yang stabil untuk setiap instalasi. ID harus terdiri dari 16–128 huruf Latin, angka, garis bawah, atau tanda hubung. Gunakan token push yang diperoleh dari Expo.</p>
-        <details>
+        <details id="post-api-device-tokens" tabindex="-1">
           <summary>
             <b class="post">POST</b>
             <span class="endpoint-name"><strong>Daftarkan token push</strong><code>/api/device-tokens</code></span>
@@ -2140,7 +2226,7 @@ Content-Type: application/json
             </div>
           </div>
         </details>
-        <details>
+        <details id="post-api-device-tokens-detach" tabindex="-1">
           <summary>
             <b class="post">POST</b>
             <span class="endpoint-name"><strong>Lepas registrasi dengan kunci</strong><code>/api/device-tokens/detach</code></span>
@@ -2196,7 +2282,7 @@ Content-Type: application/json
             </div>
           </div>
         </details>
-        <details>
+        <details id="delete-api-device-tokens" tabindex="-1">
           <summary>
             <b class="delete">DELETE</b>
             <span class="endpoint-name"><strong>Hapus registrasi perangkat lama</strong><code>/api/device-tokens</code></span>
@@ -2257,7 +2343,7 @@ Content-Type: application/json
       <section id="izin">
         <h2>Peninjauan izin</h2>
         <p>Bentuk parameter <code>:leaveId</code> dari ID sesi dan UID praktikan dengan <code>encodeURIComponent(JSON.stringify([sessionId, studentId]))</code>. Keputusan yang berhasil tersimpan mengembalikan <code>data</code> berisi <code>sessionId</code>, <code>studentId</code>, <code>status</code>, <code>reviewedBy</code>, <code>reviewNote</code>, dan <code>notification</code> dengan informasi antrean.</p>
-        <details>
+        <details id="post-api-leave-leaveid-approve" tabindex="-1">
           <summary>
             <b class="post">POST</b>
             <span class="endpoint-name"><strong>Setujui permohonan izin</strong><code>/api/leave/:leaveId/approve</code></span>
@@ -2339,7 +2425,7 @@ Content-Type: application/json; charset=utf-8
             </div>
           </div>
         </details>
-        <details>
+        <details id="post-api-leave-leaveid-reject" tabindex="-1">
           <summary>
             <b class="post">POST</b>
             <span class="endpoint-name"><strong>Tolak permohonan izin</strong><code>/api/leave/:leaveId/reject</code></span>
@@ -2465,6 +2551,25 @@ Content-Type: application/json; charset=utf-8
   </div>
   <p id="status-salin" class="visually-hidden" role="status"></p>
   <script>
+    const contents = document.querySelector(".toc");
+
+    function openLinkedEndpoint(hash) {
+      const endpoint = document.getElementById(hash.slice(1));
+      if (!endpoint?.matches("main details")) return;
+
+      endpoint.open = true;
+      const entry = [...contents.querySelectorAll("a")].find(link => link.hash === hash);
+      const group = entry?.closest("details");
+      if (group) group.open = true;
+    }
+
+    contents.addEventListener("click", event => {
+      const link = event.target.closest("a");
+      if (link) openLinkedEndpoint(link.hash);
+    });
+    window.addEventListener("hashchange", () => openLinkedEndpoint(location.hash));
+    openLinkedEndpoint(location.hash);
+
     const copyStatus = document.getElementById("status-salin");
 
     if (navigator.clipboard?.writeText) {
