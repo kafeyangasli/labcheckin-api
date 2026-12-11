@@ -9,6 +9,7 @@
 !public/
 !public/payment-return.html
 !public/api-docs.html
+!public/postman.json
 
 src/**/.env
 src/**/.env.*

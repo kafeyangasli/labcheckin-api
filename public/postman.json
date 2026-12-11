@@ -1,0 +1,4934 @@
+{
+  "info": {
+    "name": "LabCheckIn API",
+    "description": "Referensi HTTP LabCheckIn berdasarkan dokumentasi Express dan Bab 3 laporan Tugas Besar PPK. Setiap permintaan menyertakan deskripsi input dan contoh respons yang disimpan.\n\n1. Biarkan `baseUrl` menunjuk ke server lokal atau isi dengan alamat lingkungan LabCheckIn yang akan diuji.\n2. Buka `Cek kesehatan server` untuk memeriksa koneksi. Gunakan `Lihat identitas pengguna` setelah mengisi `firebaseIdToken` di lingkungan Postman lokal. Gunakan token pengguna dengan peran yang disebutkan pada permintaan.\n3. Atur ID, waktu, koordinat, dan data contoh sesuai data pengujian. Jalankan permintaan yang menulis data secara individual pada lingkungan pengujian.\n4. Untuk menguji layanan analisis izin yang terpisah, isi `leaveAiBaseUrl` dari konfigurasi aplikasi.\n\nRute API Express menerima isi JSON hingga 16 KiB. Respons JSON Express biasanya memakai `ok` dan `data`, atau `ok` dan `error`. Lihat contoh tiap endpoint untuk respons QR, HTML, dan 204 tanpa isi.",
+    "schema": "https://schema.postman.com/collection/json/v2.1.0/draft-07/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{firebaseIdToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "item": [
+    {
+      "name": "Umum",
+      "item": [
+        {
+          "name": "Cek kesehatan server",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/health",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "health"
+              ]
+            },
+            "description": "Publik · 200\n\nMemeriksa apakah proses Express merespons.",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": [
+            {
+              "name": "200 · Berhasil",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/health",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "health"
+                  ]
+                },
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8",
+                  "type": "text"
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store",
+                  "type": "text"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"status\": \"ok\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Lihat identitas pengguna",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "me"
+              ]
+            },
+            "description": "Firebase · 200\n\nMengembalikan UID dari ID token Firebase yang telah diverifikasi.\n\n### Input\n\n| Input | Letak dan tipe | Ketentuan | Kegunaan |\n| --- | --- | --- | --- |\n| `Authorization` | Header · string | Wajib | Kirim Bearer diikuti ID token Firebase pengguna. |"
+          },
+          "response": [
+            {
+              "name": "200 · Berhasil",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/auth/me",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "auth",
+                    "me"
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{firebaseIdToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8",
+                  "type": "text"
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store",
+                  "type": "text"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"ok\": true,\n  \"data\": {\n    \"uid\": \"pengguna123\"\n  }\n}"
+            },
+            {
+              "name": "401 · ID token tidak dikirim",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/auth/me",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "auth",
+                    "me"
+                  ]
+                },
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8",
+                  "type": "text"
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store",
+                  "type": "text"
+                },
+                {
+                  "key": "WWW-Authenticate",
+                  "value": "Bearer",
+                  "type": "text"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"ok\": false,\n  \"error\": {\n    \"code\": \"UNAUTHENTICATED\",\n    \"message\": \"Provide a Firebase ID token as a Bearer credential.\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Buka halaman pengembalian pembayaran",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "text/html",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/payment-return.html",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "payment-return.html"
+              ]
+            },
+            "description": "Publik · 200 HTML\n\nHalaman pengembalian dari checkout yang membuka kembali aplikasi LabCheckIn. Gunakan `GET /api/v1/payments/:orderId/status` untuk mengambil hasil transaksi.",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": [
+            {
+              "name": "200 · Cuplikan halaman HTML",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "text/html",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/payment-return.html",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "payment-return.html"
+                  ]
+                },
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "html",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "text/html; charset=utf-8",
+                  "type": "text"
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store",
+                  "type": "text"
+                }
+              ],
+              "cookie": [],
+              "body": "<a class=\"button\" href=\"myapp://payments\">\n  Kembali ke LabCheckIn &rarr;\n</a>"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Kelas dan laboratorium",
+      "item": [
+        {
+          "name": "Buat kelas",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/classes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "classes"
+              ]
+            },
+            "description": "Aslab · 200\n\nMembuat kelas. `labId` dan `aslabId` opsional. Gunakan bilangan bulat untuk `fineAmount` (minimal 1) dan `gracePeriodMinutes` (minimal 0). Respons berisi `data.classId`.\n\n### Input\n\n| Input | Letak dan tipe | Ketentuan | Kegunaan |\n| --- | --- | --- | --- |\n| `Authorization` | Header · string | Wajib | Kirim Bearer diikuti ID token Firebase pengguna. |\n| `Content-Type` | Header · string | Wajib | Gunakan application/json untuk isi permintaan JSON. |\n| `name` | JSON · string | Wajib | Nama kelas yang ditampilkan. Maksimal 200 karakter. |\n| `code` | JSON · string | Wajib | Kode unik di antara kelas aktif. Maksimal 64 karakter setelah spasi di tepi dihapus. |\n| `course` | JSON · string | Wajib | Nama mata kuliah. Maksimal 200 karakter. |\n| `assistantId` | JSON · string | Wajib | UID Asprak aktif yang mengampu kelas. |\n| `labId` | JSON · string atau null | Opsional | ID lab aktif yang ditautkan ke kelas. Gunakan null untuk tanpa tautan. |\n| `aslabId` | JSON · string atau null | Opsional | UID Aslab yang ditautkan ke kelas. Gunakan null untuk tanpa tautan. |\n| `fineAmount` | JSON · integer | Wajib | Nominal denda keterlambatan dalam rupiah. Minimal 1. |\n| `gracePeriodMinutes` | JSON · integer | Wajib | Toleransi keterlambatan dalam menit. Minimal 0. |\n| `isArchived` | JSON · boolean | Opsional | Status awal arsip. Gunakan false jika dikirim. |",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Fisika Dasar A\",\n  \"code\": \"FD-A\",\n  \"course\": \"Fisika Dasar\",\n  \"assistantId\": \"{{assistantId}}\",\n  \"labId\": \"{{labId}}\",\n  \"fineAmount\": 5000,\n  \"gracePeriodMinutes\": 10\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "200 · Berhasil",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/classes",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "classes"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Fisika Dasar A\",\n  \"code\": \"FD-A\",\n  \"course\": \"Fisika Dasar\",\n  \"assistantId\": \"asprak123\",\n  \"labId\": \"lab123\",\n  \"fineAmount\": 5000,\n  \"gracePeriodMinutes\": 10\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{firebaseIdToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8",
+                  "type": "text"
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store",
+                  "type": "text"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"ok\": true,\n  \"data\": {\n    \"classId\": \"kelas123\"\n  }\n}"
+            },
+            {
+              "name": "409 · Kode kelas sudah dipakai",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/classes",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "classes"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Fisika Dasar A\",\n  \"code\": \"FD-A\",\n  \"course\": \"Fisika Dasar\",\n  \"assistantId\": \"asprak123\",\n  \"labId\": \"lab123\",\n  \"fineAmount\": 5000,\n  \"gracePeriodMinutes\": 10\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{firebaseIdToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "status": "Conflict",
+              "code": 409,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8",
+                  "type": "text"
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store",
+                  "type": "text"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"ok\": false,\n  \"error\": {\n    \"code\": \"CONFLICT\",\n    \"message\": \"Kode kelas sudah dipakai oleh data aktif lain.\"\n  }\n}"
+            },
+            {
+              "name": "409 · Laboratorium tidak aktif",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/classes",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "classes"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Fisika Dasar A\",\n  \"code\": \"FD-A\",\n  \"course\": \"Fisika Dasar\",\n  \"assistantId\": \"asprak123\",\n  \"labId\": \"lab123\",\n  \"fineAmount\": 5000,\n  \"gracePeriodMinutes\": 10\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{firebaseIdToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "status": "Conflict",
+              "code": 409,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8",
+                  "type": "text"
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store",
+                  "type": "text"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"ok\": false,\n  \"error\": {\n    \"code\": \"LAB_UNAVAILABLE\",\n    \"message\": \"Pilih laboratorium yang aktif.\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Ubah atau arsipkan kelas",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/classes/{{classId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "classes",
+                "{{classId}}"
+              ]
+            },
+            "description": "Aslab · 204\n\nKirim kolom yang ingin diubah. `{\"isArchived\":true}` mengarsipkan kelas. `labId` atau `aslabId` dapat diisi `null` untuk melepas tautannya.\n\n### Input\n\n| Input | Letak dan tipe | Ketentuan | Kegunaan |\n| --- | --- | --- | --- |\n| `Authorization` | Header · string | Wajib | Kirim Bearer diikuti ID token Firebase pengguna. |\n| `Content-Type` | Header · string | Wajib | Gunakan application/json untuk isi permintaan JSON. |\n| `classId` | Path · string | Wajib | ID kelas yang akan diubah. |\n| `name` | JSON · string | Opsional | Nama kelas yang ditampilkan. Maksimal 200 karakter. |\n| `code` | JSON · string | Opsional | Kode unik di antara kelas aktif. Maksimal 64 karakter setelah spasi di tepi dihapus. |\n| `course` | JSON · string | Opsional | Nama mata kuliah. Maksimal 200 karakter. |\n| `assistantId` | JSON · string | Opsional | UID Asprak aktif yang mengampu kelas. |\n| `labId` | JSON · string atau null | Opsional | ID lab aktif yang ditautkan ke kelas. Gunakan null untuk tanpa tautan. |\n| `aslabId` | JSON · string atau null | Opsional | UID Aslab yang ditautkan ke kelas. Gunakan null untuk tanpa tautan. |\n| `fineAmount` | JSON · integer | Opsional | Nominal denda keterlambatan dalam rupiah. Minimal 1. |\n| `gracePeriodMinutes` | JSON · integer | Opsional | Toleransi keterlambatan dalam menit. Minimal 0. |\n| `isArchived` | JSON · boolean | Opsional | Gunakan true untuk mengarsipkan kelas aktif. |",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"gracePeriodMinutes\": 15\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "204 · Tanpa isi",
+              "originalRequest": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/classes/{{classId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "classes",
+                    "{{classId}}"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"gracePeriodMinutes\": 15\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{firebaseIdToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "status": "No Content",
+              "code": 204,
+              "_postman_previewlanguage": "text",
+              "header": [
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store",
+                  "type": "text"
+                }
+              ],
+              "cookie": [],
+              "body": ""
+            },
+            {
+              "name": "409 · Kelas sudah diarsipkan",
+              "originalRequest": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/classes/{{classId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "classes",
+                    "{{classId}}"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"gracePeriodMinutes\": 15\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{firebaseIdToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "status": "Conflict",
+              "code": 409,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8",
+                  "type": "text"
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store",
+                  "type": "text"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"ok\": false,\n  \"error\": {\n    \"code\": \"CLASS_ARCHIVED\",\n    \"message\": \"Kelas sudah diarsipkan.\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Buat laboratorium",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/laboratories",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "laboratories"
+              ]
+            },
+            "description": "Aslab · 200\n\nMembuat laboratorium dan mengembalikan `data.labId`. Kirim `latitude` dan `longitude` sebagai pasangan angka. `isActive` bernilai `true` secara bawaan. `capacity` (bilangan bulat positif) dan `description` (teks) opsional.\n\n### Input\n\n| Input | Letak dan tipe | Ketentuan | Kegunaan |\n| --- | --- | --- | --- |\n| `Authorization` | Header · string | Wajib | Kirim Bearer diikuti ID token Firebase pengguna. |\n| `Content-Type` | Header · string | Wajib | Gunakan application/json untuk isi permintaan JSON. |\n| `name` | JSON · string | Wajib | Nama laboratorium yang ditampilkan. Maksimal 200 karakter. |\n| `geotagId` | JSON · string | Wajib | ID geotag unik di antara lab aktif. Maksimal 10 karakter. |\n| `latitude` | JSON · number | Wajib | Lintang titik pusat presensi, dari −90 sampai 90 derajat. |\n| `longitude` | JSON · number | Wajib | Bujur titik pusat presensi, dari −180 sampai 180 derajat. |\n| `radiusMeters` | JSON · number | Wajib | Radius area yang diterima untuk check-in, dalam meter. Harus lebih dari 0. |\n| `isActive` | JSON · boolean | Opsional | Menentukan apakah lab dapat dipakai. Nilai awal bawaan true. |\n| `capacity` | JSON · integer atau null | Opsional | Kapasitas lab. Minimal 1. Gunakan null untuk menghapus nilainya. |\n| `description` | JSON · string atau null | Opsional | Keterangan tambahan. Gunakan null untuk menghapus nilainya. |",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Lab Fisika\",\n  \"geotagId\": \"FIS01\",\n  \"latitude\": -7.05,\n  \"longitude\": 110.44,\n  \"radiusMeters\": 40\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "200 · Berhasil",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/laboratories",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "laboratories"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Lab Fisika\",\n  \"geotagId\": \"FIS01\",\n  \"latitude\": -7.05,\n  \"longitude\": 110.44,\n  \"radiusMeters\": 40\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{firebaseIdToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8",
+                  "type": "text"
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store",
+                  "type": "text"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"ok\": true,\n  \"data\": {\n    \"labId\": \"lab123\"\n  }\n}"
+            },
+            {
+              "name": "409 · Geotag sudah dipakai",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/laboratories",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "laboratories"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Lab Fisika\",\n  \"geotagId\": \"FIS01\",\n  \"latitude\": -7.05,\n  \"longitude\": 110.44,\n  \"radiusMeters\": 40\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{firebaseIdToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "status": "Conflict",
+              "code": 409,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8",
+                  "type": "text"
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store",
+                  "type": "text"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"ok\": false,\n  \"error\": {\n    \"code\": \"CONFLICT\",\n    \"message\": \"Kode geotag sudah dipakai oleh data aktif lain.\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Ubah laboratorium",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/laboratories/{{labId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "laboratories",
+                "{{labId}}"
+              ]
+            },
+            "description": "Aslab · 204\n\nKirim kolom yang ingin diubah. Untuk memperbarui koordinat, kirim kedua angka koordinat. Isi `capacity` atau `description` dengan `null` untuk menghapus nilainya. Laboratorium yang dinonaktifkan tetap tertaut ke sesi, tetapi operasi presensi sesi tersebut ditolak.\n\n### Input\n\n| Input | Letak dan tipe | Ketentuan | Kegunaan |\n| --- | --- | --- | --- |\n| `Authorization` | Header · string | Wajib | Kirim Bearer diikuti ID token Firebase pengguna. |\n| `Content-Type` | Header · string | Wajib | Gunakan application/json untuk isi permintaan JSON. |\n| `labId` | Path · string | Wajib | ID lab yang akan diubah. |\n| `name` | JSON · string | Opsional | Nama laboratorium yang ditampilkan. Maksimal 200 karakter. |\n| `geotagId` | JSON · string | Opsional | ID geotag unik di antara lab aktif. Maksimal 10 karakter. |\n| `latitude` | JSON · number | Wajib berpasangan | Lintang titik pusat presensi, dari −90 sampai 90 derajat. |\n| `longitude` | JSON · number | Wajib berpasangan | Bujur titik pusat presensi, dari −180 sampai 180 derajat. |\n| `radiusMeters` | JSON · number | Opsional | Radius area yang diterima untuk check-in, dalam meter. Harus lebih dari 0. |\n| `isActive` | JSON · boolean | Opsional | Menentukan apakah lab dapat dipakai. Nilai awal bawaan true. |\n| `capacity` | JSON · integer atau null | Opsional | Kapasitas lab. Minimal 1. Gunakan null untuk menghapus nilainya. |\n| `description` | JSON · string atau null | Opsional | Keterangan tambahan. Gunakan null untuk menghapus nilainya. |",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"radiusMeters\": 50,\n  \"capacity\": null\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "204 · Tanpa isi",
+              "originalRequest": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/laboratories/{{labId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "laboratories",
+                    "{{labId}}"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"radiusMeters\": 50,\n  \"capacity\": null\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{firebaseIdToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "status": "No Content",
+              "code": 204,
+              "_postman_previewlanguage": "text",
+              "header": [
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store",
+                  "type": "text"
+                }
+              ],
+              "cookie": [],
+              "body": ""
+            }
+          ]
+        },
+        {
+          "name": "Hapus laboratorium",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/laboratories/{{labId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "laboratories",
+                "{{labId}}"
+              ]
+            },
+            "description": "Aslab · 204\n\nMenghapus laboratorium dan usulan jadwal berstatus `pending` yang memilih lab tersebut. Jika kelas, sesi, denda, atau transaksi pembayaran masih merujuk ke lab, API mengembalikan `409 CONFLICT`.\n\n### Input\n\n| Input | Letak dan tipe | Ketentuan | Kegunaan |\n| --- | --- | --- | --- |\n| `Authorization` | Header · string | Wajib | Kirim Bearer diikuti ID token Firebase pengguna. |\n| `labId` | Path · string | Wajib | ID lab yang akan dihapus. Lab harus bebas dari referensi kelas, sesi, denda, dan transaksi. |"
+          },
+          "response": [
+            {
+              "name": "204 · Tanpa isi",
+              "originalRequest": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/laboratories/{{labId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "laboratories",
+                    "{{labId}}"
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{firebaseIdToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "status": "No Content",
+              "code": 204,
+              "_postman_previewlanguage": "text",
+              "header": [
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store",
+                  "type": "text"
+                }
+              ],
+              "cookie": [],
+              "body": ""
+            },
+            {
+              "name": "409 · Laboratorium masih dirujuk",
+              "originalRequest": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/laboratories/{{labId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "laboratories",
+                    "{{labId}}"
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{firebaseIdToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "status": "Conflict",
+              "code": 409,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8",
+                  "type": "text"
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store",
+                  "type": "text"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"ok\": false,\n  \"error\": {\n    \"code\": \"CONFLICT\",\n    \"message\": \"Laboratorium masih digunakan oleh kelas, sesi, atau riwayat pembayaran.\"\n  }\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Sesi dan jadwal",
+      "item": [
+        {
+          "name": "Cek ketersediaan ruangan",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/sessions/availability",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "sessions",
+                "availability"
+              ]
+            },
+            "description": "Aslab atau Asprak yang ditugaskan · 200\n\nMemeriksa ketersediaan tanpa memesan ruang. Kirim `classId`, `startsAt`, `endsAt`, serta `labId` atau `room`. Untuk data lama, `room` dicocokkan dengan nama ruang secara persis. Hasilnya berupa boolean pada `data.available`.\n\n### Input\n\n| Input | Letak dan tipe | Ketentuan | Kegunaan |\n| --- | --- | --- | --- |\n| `Authorization` | Header · string | Wajib | Kirim Bearer diikuti ID token Firebase pengguna. |\n| `Content-Type` | Header · string | Wajib | Gunakan application/json untuk isi permintaan JSON. |\n| `classId` | JSON · string | Wajib | ID kelas yang memakai laboratorium. |\n| `startsAt` | JSON · string (ISO 8601 UTC) | Wajib | Waktu mulai jadwal. Gunakan milidetik dan akhiran Z. |\n| `endsAt` | JSON · string (ISO 8601 UTC) | Wajib | Waktu selesai jadwal. Harus sesudah waktu mulai. |\n| `labId` | JSON · string | Pilih satu | ID lab aktif yang diperiksa. |\n| `room` | JSON · string | Pilih satu | Nama ruang untuk data lama. Harus cocok persis, maksimal 200 karakter. |",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"classId\": \"{{classId}}\",\n  \"labId\": \"{{labId}}\",\n  \"startsAt\": \"{{sessionStartsAt}}\",\n  \"endsAt\": \"{{sessionEndsAt}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "200 · Berhasil",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/sessions/availability",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "sessions",
+                    "availability"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"classId\": \"kelas123\",\n  \"labId\": \"lab123\",\n  \"startsAt\": \"2027-01-20T02:00:00.000Z\",\n  \"endsAt\": \"2027-01-20T04:00:00.000Z\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{firebaseIdToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8",
+                  "type": "text"
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store",
+                  "type": "text"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"ok\": true,\n  \"data\": {\n    \"available\": true\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Buat sesi praktikum",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/sessions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "sessions"
+              ]
+            },
+            "description": "Aslab · 200\n\nMembuat sesi berstatus `not_open` dan mengembalikan `data.sessionId`. Untuk mencoba ulang setelah respons terputus, kirim data dan `requestId` yang sama. Gunakan ID baru jika datanya berubah. ID terdiri dari 16–128 huruf Latin, angka, garis bawah, atau tanda hubung.\n\n### Input\n\n| Input | Letak dan tipe | Ketentuan | Kegunaan |\n| --- | --- | --- | --- |\n| `Authorization` | Header · string | Wajib | Kirim Bearer diikuti ID token Firebase pengguna. |\n| `Content-Type` | Header · string | Wajib | Gunakan application/json untuk isi permintaan JSON. |\n| `classId` | JSON · string | Wajib | ID kelas yang memakai laboratorium. |\n| `labId` | JSON · string | Wajib | ID laboratorium aktif yang akan dipakai. |\n| `title` | JSON · string | Wajib | Judul sesi. Maksimal 200 karakter. |\n| `timeZone` | JSON · string | Wajib | Label zona waktu sesi, misalnya Asia/Jakarta. Maksimal 100 karakter. |\n| `startsAt` | JSON · string (ISO 8601 UTC) | Wajib | Waktu mulai jadwal. Gunakan milidetik dan akhiran Z. |\n| `endsAt` | JSON · string (ISO 8601 UTC) | Wajib | Waktu selesai jadwal. Harus sesudah waktu mulai. |\n| `requestId` | JSON · string | Wajib | ID permintaan untuk percobaan ulang. Gunakan 16–128 huruf A–Z atau a–z, angka, garis bawah, atau tanda hubung. |",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"classId\": \"{{classId}}\",\n  \"labId\": \"{{labId}}\",\n  \"title\": \"Praktikum Fisika Dasar\",\n  \"timeZone\": \"Asia/Jakarta\",\n  \"startsAt\": \"{{sessionStartsAt}}\",\n  \"endsAt\": \"{{sessionEndsAt}}\",\n  \"requestId\": \"{{sessionCreationRequestId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "200 · Berhasil",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/sessions",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "sessions"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"classId\": \"kelas123\",\n  \"labId\": \"lab123\",\n  \"title\": \"Praktikum Fisika Dasar\",\n  \"timeZone\": \"Asia/Jakarta\",\n  \"startsAt\": \"2027-01-20T02:00:00.000Z\",\n  \"endsAt\": \"2027-01-20T04:00:00.000Z\",\n  \"requestId\": \"buat-sesi-kelas123-20270120\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{firebaseIdToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8",
+                  "type": "text"
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store",
+                  "type": "text"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"ok\": true,\n  \"data\": {\n    \"sessionId\": \"sesi123\"\n  }\n}"
+            },
+            {
+              "name": "409 · Ruang atau jadwal berbenturan",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/sessions",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "sessions"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"classId\": \"kelas123\",\n  \"labId\": \"lab123\",\n  \"title\": \"Praktikum Fisika Dasar\",\n  \"timeZone\": \"Asia/Jakarta\",\n  \"startsAt\": \"2027-01-20T02:00:00.000Z\",\n  \"endsAt\": \"2027-01-20T04:00:00.000Z\",\n  \"requestId\": \"buat-sesi-kelas123-20270120\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{firebaseIdToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "status": "Conflict",
+              "code": 409,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8",
+                  "type": "text"
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store",
+                  "type": "text"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"ok\": false,\n  \"error\": {\n    \"code\": \"CONFLICT\",\n    \"message\": \"The room is already scheduled during that time.\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Buka sesi presensi",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/sessions/{{sessionId}}/open",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "sessions",
+                "{{sessionId}}",
+                "open"
+              ]
+            },
+            "description": "Asprak yang ditugaskan · 200\n\nKirim `{}` untuk membuka sesi pada atau setelah waktu mulai. Sesi harus berstatus `not_open` dan terhubung ke kelas dan laboratorium yang aktif dengan area presensi yang valid. Respons berisi `data.status: \"open\"`, detail jadwal, dan jumlah pekerjaan notifikasi pada `data.notification.queuedJobs`. Asprak menutup sesi secara manual melalui alur Firestore.\n\n### Input\n\n| Input | Letak dan tipe | Ketentuan | Kegunaan |\n| --- | --- | --- | --- |\n| `Authorization` | Header · string | Wajib | Kirim Bearer diikuti ID token Firebase pengguna. |\n| `Content-Type` | Header · string | Wajib | Gunakan application/json untuk isi permintaan JSON. |\n| `sessionId` | Path · string | Wajib | ID dokumen sesi yang dituju. |\n| `(objek kosong)` | JSON · object | Wajib | Kirim objek kosong untuk membuka sesi. |",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "200 · Berhasil",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/sessions/{{sessionId}}/open",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "sessions",
+                    "{{sessionId}}",
+                    "open"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{firebaseIdToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8",
+                  "type": "text"
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store",
+                  "type": "text"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"ok\": true,\n  \"data\": {\n    \"sessionId\": \"sesi123\",\n    \"classId\": \"kelas123\",\n    \"status\": \"open\",\n    \"changed\": true,\n    \"title\": \"Praktikum Fisika Dasar\",\n    \"room\": \"Lab Fisika\",\n    \"labId\": \"lab123\",\n    \"timeZone\": \"Asia/Jakarta\",\n    \"startsAt\": \"2027-01-20T02:00:00.000Z\",\n    \"endsAt\": \"2027-01-20T04:00:00.000Z\",\n    \"notification\": {\n      \"queuedJobs\": 1\n    }\n  }\n}"
+            },
+            {
+              "name": "409 · Sesi belum mencapai waktu mulai",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/sessions/{{sessionId}}/open",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "sessions",
+                    "{{sessionId}}",
+                    "open"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{firebaseIdToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "status": "Conflict",
+              "code": 409,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8",
+                  "type": "text"
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store",
+                  "type": "text"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"ok\": false,\n  \"error\": {\n    \"code\": \"NOT_STARTED\",\n    \"message\": \"The session cannot be opened before its scheduled start.\"\n  }\n}"
+            },
+            {
+              "name": "409 · Laboratorium atau area presensi tidak tersedia",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/sessions/{{sessionId}}/open",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "sessions",
+                    "{{sessionId}}",
+                    "open"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{firebaseIdToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "status": "Conflict",
+              "code": 409,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8",
+                  "type": "text"
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store",
+                  "type": "text"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"ok\": false,\n  \"error\": {\n    \"code\": \"LAB_UNAVAILABLE\",\n    \"message\": \"The session requires an active laboratory with a usable geofence.\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Ajukan perubahan jadwal",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/sessions/{{sessionId}}/schedule",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "sessions",
+                "{{sessionId}}",
+                "schedule"
+              ]
+            },
+            "description": "Asprak yang ditugaskan · 200\n\nMengajukan perubahan jadwal untuk sesi yang belum pernah dibuka. Kirim setidaknya satu dari `labId`, `startsAt`, atau `endsAt`. Respons `data` berisi `requestId`, `sessionId`, dan `status: \"pending\"`. Jadwal sesi berubah setelah Aslab menyetujui usulan.\n\n### Input\n\n| Input | Letak dan tipe | Ketentuan | Kegunaan |\n| --- | --- | --- | --- |\n| `Authorization` | Header · string | Wajib | Kirim Bearer diikuti ID token Firebase pengguna. |\n| `Content-Type` | Header · string | Wajib | Gunakan application/json untuk isi permintaan JSON. |\n| `sessionId` | Path · string | Wajib | ID dokumen sesi yang dituju. |\n| `labId` | JSON · string | Opsional | ID laboratorium aktif pengganti. |\n| `startsAt` | JSON · string (ISO 8601 UTC) | Opsional | Waktu mulai pengganti. Gunakan milidetik dan akhiran Z. |\n| `endsAt` | JSON · string (ISO 8601 UTC) | Opsional | Waktu selesai pengganti. Harus sesudah waktu mulai yang berlaku. |",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"endsAt\": \"{{proposedEndsAt}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "200 · Berhasil",
+              "originalRequest": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/sessions/{{sessionId}}/schedule",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "sessions",
+                    "{{sessionId}}",
+                    "schedule"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"endsAt\": \"2027-01-20T04:30:00.000Z\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{firebaseIdToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8",
+                  "type": "text"
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store",
+                  "type": "text"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"ok\": true,\n  \"data\": {\n    \"requestId\": \"usulan123\",\n    \"sessionId\": \"sesi123\",\n    \"status\": \"pending\"\n  }\n}"
+            },
+            {
+              "name": "409 · Usulan masih menunggu keputusan",
+              "originalRequest": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/sessions/{{sessionId}}/schedule",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "sessions",
+                    "{{sessionId}}",
+                    "schedule"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"endsAt\": \"2027-01-20T04:30:00.000Z\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{firebaseIdToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "status": "Conflict",
+              "code": 409,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8",
+                  "type": "text"
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store",
+                  "type": "text"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"ok\": false,\n  \"error\": {\n    \"code\": \"CONFLICT\",\n    \"message\": \"A schedule change is already waiting for coordinator approval.\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Lihat status usulan jadwal",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/sessions/{{sessionId}}/schedule",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "sessions",
+                "{{sessionId}}",
+                "schedule"
+              ]
+            },
+            "description": "Asprak yang ditugaskan · 200\n\nMembaca usulan yang masih menunggu atau keputusan terakhir. `data` berisi `requestId`, `status`, dan `stale`, atau `null` jika belum ada pengajuan. `stale: true` menandakan prasyarat usulan sudah berubah.\n\n### Input\n\n| Input | Letak dan tipe | Ketentuan | Kegunaan |\n| --- | --- | --- | --- |\n| `Authorization` | Header · string | Wajib | Kirim Bearer diikuti ID token Firebase pengguna. |\n| `sessionId` | Path · string | Wajib | ID dokumen sesi yang dituju. |"
+          },
+          "response": [
+            {
+              "name": "200 · Berhasil",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/sessions/{{sessionId}}/schedule",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "sessions",
+                    "{{sessionId}}",
+                    "schedule"
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{firebaseIdToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8",
+                  "type": "text"
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store",
+                  "type": "text"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"ok\": true,\n  \"data\": {\n    \"requestId\": \"usulan123\",\n    \"status\": \"pending\",\n    \"stale\": false\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Lihat daftar usulan jadwal",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/sessions/schedule-requests",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "sessions",
+                "schedule-requests"
+              ]
+            },
+            "description": "Aslab · 200\n\nMengembalikan daftar usulan berstatus `pending` dalam `data`. Gunakan `id` dari daftar sebagai `:requestId`. Setiap entri memuat jadwal asal dan usulan pada `baseSchedule` dan `proposedSchedule`.\n\n### Input\n\n| Input | Letak dan tipe | Ketentuan | Kegunaan |\n| --- | --- | --- | --- |\n| `Authorization` | Header · string | Wajib | Kirim Bearer diikuti ID token Firebase pengguna. |"
+          },
+          "response": [
+            {
+              "name": "200 · Berhasil",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/sessions/schedule-requests",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "sessions",
+                    "schedule-requests"
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{firebaseIdToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8",
+                  "type": "text"
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store",
+                  "type": "text"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"ok\": true,\n  \"data\": [\n    {\n      \"id\": \"usulan123\",\n      \"sessionId\": \"sesi123\",\n      \"classId\": \"kelas123\",\n      \"assistantId\": \"asprak123\",\n      \"status\": \"pending\",\n      \"sessionTitle\": \"Praktikum Fisika Dasar\",\n      \"className\": \"Fisika Dasar A\",\n      \"classCode\": \"FD-A\",\n      \"assistantName\": \"Dewi\",\n      \"baseSchedule\": {\n        \"title\": \"Praktikum Fisika Dasar\",\n        \"room\": \"Lab Fisika\",\n        \"labId\": \"lab123\",\n        \"timeZone\": \"Asia/Jakarta\",\n        \"startsAt\": \"2027-01-20T02:00:00.000Z\",\n        \"endsAt\": \"2027-01-20T04:00:00.000Z\"\n      },\n      \"proposedSchedule\": {\n        \"title\": \"Praktikum Fisika Dasar\",\n        \"room\": \"Lab Fisika\",\n        \"labId\": \"lab123\",\n        \"timeZone\": \"Asia/Jakarta\",\n        \"startsAt\": \"2027-01-20T02:00:00.000Z\",\n        \"endsAt\": \"2027-01-20T04:30:00.000Z\"\n      },\n      \"createdAt\": \"2027-01-19T07:00:00.000Z\"\n    }\n  ]\n}"
+            }
+          ]
+        },
+        {
+          "name": "Putuskan usulan jadwal",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/sessions/schedule-requests/{{scheduleRequestId}}/decision",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "sessions",
+                "schedule-requests",
+                "{{scheduleRequestId}}",
+                "decision"
+              ]
+            },
+            "description": "Aslab · 200\n\nKirim `{\"decision\":\"approved\"}` atau `{\"decision\":\"rejected\"}`. Persetujuan memeriksa ulang sesi, laboratorium, dan bentrok jadwal sebelum memperbarui sesi serta menjadwalkan notifikasi. Respons `data` memuat `requestId`, `status`, dan `sessionId`.\n\n### Input\n\n| Input | Letak dan tipe | Ketentuan | Kegunaan |\n| --- | --- | --- | --- |\n| `Authorization` | Header · string | Wajib | Kirim Bearer diikuti ID token Firebase pengguna. |\n| `Content-Type` | Header · string | Wajib | Gunakan application/json untuk isi permintaan JSON. |\n| `requestId` | Path · string | Wajib | ID usulan dari daftar usulan jadwal. |\n| `decision` | JSON · string | Wajib | Gunakan approved untuk menyetujui atau rejected untuk menolak. |",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"decision\": \"approved\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "200 · Berhasil",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/sessions/schedule-requests/{{scheduleRequestId}}/decision",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "sessions",
+                    "schedule-requests",
+                    "{{scheduleRequestId}}",
+                    "decision"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"decision\": \"approved\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{firebaseIdToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8",
+                  "type": "text"
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store",
+                  "type": "text"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"ok\": true,\n  \"data\": {\n    \"requestId\": \"usulan123\",\n    \"status\": \"approved\",\n    \"sessionId\": \"sesi123\",\n    \"notification\": {\n      \"queuedJobs\": 1\n    }\n  }\n}"
+            },
+            {
+              "name": "409 · Usulan sudah diputuskan",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/sessions/schedule-requests/{{scheduleRequestId}}/decision",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "sessions",
+                    "schedule-requests",
+                    "{{scheduleRequestId}}",
+                    "decision"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"decision\": \"approved\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{firebaseIdToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "status": "Conflict",
+              "code": 409,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8",
+                  "type": "text"
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store",
+                  "type": "text"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"ok\": false,\n  \"error\": {\n    \"code\": \"CONFLICT\",\n    \"message\": \"This schedule request has already been reviewed.\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Lihat informasi kelas pada sesi",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/sessions/{{sessionId}}/historical-class",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "sessions",
+                "{{sessionId}}",
+                "historical-class"
+              ]
+            },
+            "description": "Praktikan dengan catatan partisipasi pada sesi · 200\n\nMengembalikan nama kelas, mata kuliah, dan kode pada `data.name`, `data.course`, dan `data.code`. Nilai yang tidak tersedia dikembalikan sebagai `null`.\n\n### Input\n\n| Input | Letak dan tipe | Ketentuan | Kegunaan |\n| --- | --- | --- | --- |\n| `Authorization` | Header · string | Wajib | Kirim Bearer diikuti ID token Firebase pengguna. |\n| `sessionId` | Path · string | Wajib | ID dokumen sesi yang dituju. |"
+          },
+          "response": [
+            {
+              "name": "200 · Berhasil",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/sessions/{{sessionId}}/historical-class",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "sessions",
+                    "{{sessionId}}",
+                    "historical-class"
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{firebaseIdToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8",
+                  "type": "text"
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store",
+                  "type": "text"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"ok\": true,\n  \"data\": {\n    \"name\": \"Fisika Dasar A\",\n    \"course\": \"Fisika Dasar\",\n    \"code\": \"FD-A\"\n  }\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Presensi",
+      "item": [
+        {
+          "name": "Terbitkan QR presensi",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/attendance/qr/issue",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "attendance",
+                "qr",
+                "issue"
+              ]
+            },
+            "description": "Asprak yang ditugaskan · 200\n\nKirim `{\"sessionId\":\"sesi123\"}`. API memakai QR yang masih aktif atau menerbitkan QR baru yang berlaku 15 menit. Gunakan `qrPayload` langsung sebagai teks QR dan `validForMs` sebagai sisa waktu tampil. Simpan payload QR di luar log.\n\n### Input\n\n| Input | Letak dan tipe | Ketentuan | Kegunaan |\n| --- | --- | --- | --- |\n| `Authorization` | Header · string | Wajib | Kirim Bearer diikuti ID token Firebase pengguna. |\n| `Content-Type` | Header · string | Wajib | Gunakan application/json untuk isi permintaan JSON. |\n| `sessionId` | JSON · string | Wajib | ID dokumen sesi yang sedang dibuka. |",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sessionId\": \"{{sessionId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "200 · Berhasil",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/attendance/qr/issue",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "attendance",
+                    "qr",
+                    "issue"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"sessionId\": \"sesi123\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{firebaseIdToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8",
+                  "type": "text"
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store",
+                  "type": "text"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"sessionId\": \"sesi123\",\n  \"qrPayload\": \"{\\\"v\\\":1,\\\"sessionId\\\":\\\"sesi123\\\",\\\"token\\\":\\\"<token-qr>\\\"}\",\n  \"expiresAt\": \"2027-01-20T02:15:00.000Z\",\n  \"validForMs\": 900000\n}"
+            }
+          ]
+        },
+        {
+          "name": "Ambil kembali QR aktif",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/attendance/qr/active",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "attendance",
+                "qr",
+                "active"
+              ]
+            },
+            "description": "Asprak yang ditugaskan · 200 atau 204\n\nKirim `{\"sessionId\":\"sesi123\"}` untuk membaca QR yang masih berlaku. Bentuk respons `200` sama dengan penerbitan QR. Jika QR aktif tidak tersedia, hasilnya `204`.\n\n### Input\n\n| Input | Letak dan tipe | Ketentuan | Kegunaan |\n| --- | --- | --- | --- |\n| `Authorization` | Header · string | Wajib | Kirim Bearer diikuti ID token Firebase pengguna. |\n| `Content-Type` | Header · string | Wajib | Gunakan application/json untuk isi permintaan JSON. |\n| `sessionId` | JSON · string | Wajib | ID dokumen sesi yang sedang dibuka. |",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sessionId\": \"{{sessionId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "200 · Berhasil",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/attendance/qr/active",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "attendance",
+                    "qr",
+                    "active"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"sessionId\": \"sesi123\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{firebaseIdToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8",
+                  "type": "text"
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store",
+                  "type": "text"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"sessionId\": \"sesi123\",\n  \"qrPayload\": \"{\\\"v\\\":1,\\\"sessionId\\\":\\\"sesi123\\\",\\\"token\\\":\\\"<token-qr>\\\"}\",\n  \"expiresAt\": \"2027-01-20T02:15:00.000Z\",\n  \"validForMs\": 900000\n}"
+            },
+            {
+              "name": "204 · QR aktif tidak tersedia",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/attendance/qr/active",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "attendance",
+                    "qr",
+                    "active"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"sessionId\": \"sesi123\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{firebaseIdToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "status": "No Content",
+              "code": 204,
+              "_postman_previewlanguage": "text",
+              "header": [
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store",
+                  "type": "text"
+                }
+              ],
+              "cookie": [],
+              "body": ""
+            }
+          ]
+        },
+        {
+          "name": "Validasi QR hasil pemindaian",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/attendance/qr/validate",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "attendance",
+                "qr",
+                "validate"
+              ]
+            },
+            "description": "Praktikan dengan keanggotaan kelas aktif · 200\n\nKirim `sessionId` dan teks asli hasil pemindaian sebagai `qrPayload`. Respons `data` berisi `sessionId` dan `qrVerified: true`. Pencatatan presensi dan validasi lokasi dilakukan melalui check-in.\n\n### Input\n\n| Input | Letak dan tipe | Ketentuan | Kegunaan |\n| --- | --- | --- | --- |\n| `Authorization` | Header · string | Wajib | Kirim Bearer diikuti ID token Firebase pengguna. |\n| `Content-Type` | Header · string | Wajib | Gunakan application/json untuk isi permintaan JSON. |\n| `sessionId` | JSON · string | Wajib | ID dokumen sesi yang sedang dibuka. |\n| `qrPayload` | JSON · string | Wajib | Teks asli yang dibaca dari QR. Nilainya berupa string JSON, bukan objek JSON terpisah. |",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sessionId\": \"{{sessionId}}\",\n  \"qrPayload\": \"{\\\"v\\\":1,\\\"sessionId\\\":\\\"{{sessionId}}\\\",\\\"token\\\":\\\"{{qrToken}}\\\"}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "200 · Berhasil",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/attendance/qr/validate",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "attendance",
+                    "qr",
+                    "validate"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"sessionId\": \"sesi123\",\n  \"qrPayload\": \"{\\\"v\\\":1,\\\"sessionId\\\":\\\"sesi123\\\",\\\"token\\\":\\\"<token-qr>\\\"}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{firebaseIdToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8",
+                  "type": "text"
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store",
+                  "type": "text"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"ok\": true,\n  \"data\": {\n    \"sessionId\": \"sesi123\",\n    \"qrVerified\": true\n  }\n}"
+            },
+            {
+              "name": "410 · QR kedaluwarsa",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/attendance/qr/validate",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "attendance",
+                    "qr",
+                    "validate"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"sessionId\": \"sesi123\",\n  \"qrPayload\": \"{\\\"v\\\":1,\\\"sessionId\\\":\\\"sesi123\\\",\\\"token\\\":\\\"<token-qr>\\\"}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{firebaseIdToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "status": "Gone",
+              "code": 410,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8",
+                  "type": "text"
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store",
+                  "type": "text"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"ok\": false,\n  \"error\": {\n    \"code\": \"QR_EXPIRED\",\n    \"message\": \"The QR code has expired.\"\n  }\n}"
+            },
+            {
+              "name": "400 · QR berasal dari sesi lain",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/attendance/qr/validate",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "attendance",
+                    "qr",
+                    "validate"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"sessionId\": \"sesi123\",\n  \"qrPayload\": \"{\\\"v\\\":1,\\\"sessionId\\\":\\\"sesi456\\\",\\\"token\\\":\\\"<token-qr>\\\"}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{firebaseIdToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8",
+                  "type": "text"
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store",
+                  "type": "text"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"ok\": false,\n  \"error\": {\n    \"code\": \"QR_SESSION_MISMATCH\",\n    \"message\": \"The QR code belongs to a different session.\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Catat kehadiran praktikan",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/attendance/check-in",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "attendance",
+                "check-in"
+              ]
+            },
+            "description": "Praktikan dengan keanggotaan kelas aktif · 200\n\nKirim ID sesi, teks QR hasil pemindaian, dan lokasi perangkat. `capturedAt` adalah waktu pengambilan lokasi dalam milidetik Unix. Secara bawaan, lokasi paling lama berusia 60 detik, pergeseran waktu ke depan maksimal 10 detik, dan `accuracyMeters` maksimal 50 meter. Radius diambil dari laboratorium yang tertaut ke sesi.\n\nGunakan koordinat dan waktu pengambilan lokasi dari perangkat. Ubah `locationCapturedAt` sebelum mengirim permintaan.\n\nRespons memuat waktu check-in server, status ketepatan waktu, durasi keterlambatan, dan ID denda jika ada. Jika respons terputus, periksa catatan partisipasi sebelum mencoba ulang. `409 ALREADY_CHECKED_IN` berarti kehadiran sudah tercatat.\n\n### Input\n\n| Input | Letak dan tipe | Ketentuan | Kegunaan |\n| --- | --- | --- | --- |\n| `Authorization` | Header · string | Wajib | Kirim Bearer diikuti ID token Firebase pengguna. |\n| `Content-Type` | Header · string | Wajib | Gunakan application/json untuk isi permintaan JSON. |\n| `sessionId` | JSON · string | Wajib | ID dokumen sesi yang sedang dibuka. |\n| `qrPayload` | JSON · string | Wajib | Teks asli yang dibaca dari QR. Nilainya berupa string JSON, bukan objek JSON terpisah. |\n| `location` | JSON · object | Wajib | Objek koordinat perangkat saat check-in. |\n| `location.latitude` | JSON · number | Wajib | Lintang perangkat, dari −90 sampai 90 derajat. |\n| `location.longitude` | JSON · number | Wajib | Bujur perangkat, dari −180 sampai 180 derajat. |\n| `location.accuracyMeters` | JSON · number | Wajib | Perkiraan ketidakakuratan lokasi dalam meter. Minimal 0. |\n| `location.capturedAt` | JSON · integer | Wajib secara bawaan | Waktu perangkat mengambil lokasi, dalam milidetik Unix. |",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sessionId\": \"{{sessionId}}\",\n  \"qrPayload\": \"{\\\"v\\\":1,\\\"sessionId\\\":\\\"{{sessionId}}\\\",\\\"token\\\":\\\"{{qrToken}}\\\"}\",\n  \"location\": {\n    \"latitude\": -7.05,\n    \"longitude\": 110.44,\n    \"accuracyMeters\": 12.5,\n    \"capturedAt\": {{locationCapturedAt}}\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "200 · Berhasil",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/attendance/check-in",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "attendance",
+                    "check-in"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"sessionId\": \"sesi123\",\n  \"qrPayload\": \"{\\\"v\\\":1,\\\"sessionId\\\":\\\"sesi123\\\",\\\"token\\\":\\\"<token-qr>\\\"}\",\n  \"location\": {\n    \"latitude\": -7.05,\n    \"longitude\": 110.44,\n    \"accuracyMeters\": 12.5,\n    \"capturedAt\": 1800410400000\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{firebaseIdToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8",
+                  "type": "text"
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store",
+                  "type": "text"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"ok\": true,\n  \"data\": {\n    \"sessionId\": \"sesi123\",\n    \"status\": \"present\",\n    \"attendanceStatus\": \"on_time\",\n    \"lateMinutes\": 0,\n    \"fineId\": null,\n    \"checkedInAt\": \"2027-01-20T02:00:02.000Z\"\n  }\n}"
+            },
+            {
+              "name": "200 · Terlambat dengan denda otomatis",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/attendance/check-in",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "attendance",
+                    "check-in"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"sessionId\": \"sesi123\",\n  \"qrPayload\": \"{\\\"v\\\":1,\\\"sessionId\\\":\\\"sesi123\\\",\\\"token\\\":\\\"<token-qr>\\\"}\",\n  \"location\": {\n    \"latitude\": -7.05,\n    \"longitude\": 110.44,\n    \"accuracyMeters\": 12.5,\n    \"capturedAt\": 1800411480000\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{firebaseIdToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8",
+                  "type": "text"
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store",
+                  "type": "text"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"ok\": true,\n  \"data\": {\n    \"sessionId\": \"sesi123\",\n    \"status\": \"present\",\n    \"attendanceStatus\": \"late\",\n    \"lateMinutes\": 8,\n    \"fineId\": \"sesi123_praktikan123\",\n    \"checkedInAt\": \"2027-01-20T02:18:00.000Z\"\n  }\n}"
+            },
+            {
+              "name": "403 · Lokasi di luar area presensi",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/attendance/check-in",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "attendance",
+                    "check-in"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"sessionId\": \"sesi123\",\n  \"qrPayload\": \"{\\\"v\\\":1,\\\"sessionId\\\":\\\"sesi123\\\",\\\"token\\\":\\\"<token-qr>\\\"}\",\n  \"location\": {\n    \"latitude\": -7.05,\n    \"longitude\": 110.44,\n    \"accuracyMeters\": 12.5,\n    \"capturedAt\": 1800410400000\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{firebaseIdToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "status": "Forbidden",
+              "code": 403,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8",
+                  "type": "text"
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store",
+                  "type": "text"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"ok\": false,\n  \"error\": {\n    \"code\": \"OUTSIDE_GEOFENCE\",\n    \"message\": \"You are outside the permitted attendance area.\"\n  }\n}"
+            },
+            {
+              "name": "409 · Presensi sudah tersimpan",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/attendance/check-in",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "attendance",
+                    "check-in"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"sessionId\": \"sesi123\",\n  \"qrPayload\": \"{\\\"v\\\":1,\\\"sessionId\\\":\\\"sesi123\\\",\\\"token\\\":\\\"<token-qr>\\\"}\",\n  \"location\": {\n    \"latitude\": -7.05,\n    \"longitude\": 110.44,\n    \"accuracyMeters\": 12.5,\n    \"capturedAt\": 1800410400000\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{firebaseIdToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "status": "Conflict",
+              "code": 409,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8",
+                  "type": "text"
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store",
+                  "type": "text"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"ok\": false,\n  \"error\": {\n    \"code\": \"ALREADY_CHECKED_IN\",\n    \"message\": \"Attendance has already been recorded for this session.\"\n  }\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Pembayaran",
+      "item": [
+        {
+          "name": "Buat checkout denda",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/payments/create-transaction",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "payments",
+                "create-transaction"
+              ]
+            },
+            "description": "Praktikan pemilik denda · 200\n\nKirim `{\"fineId\":\"sesi123_praktikan123\"}`. Respons `data` berisi `orderId`, `fineId`, `amount` (rupiah), `snapToken`, `redirectUrl`, dan `status: \"pending\"`. Buka `redirectUrl` untuk melanjutkan pembayaran. Jika pesanan sebelumnya masih menunggu konfirmasi, API dapat mengembalikan `409 PAYMENT_PENDING`.\n\n### Input\n\n| Input | Letak dan tipe | Ketentuan | Kegunaan |\n| --- | --- | --- | --- |\n| `Authorization` | Header · string | Wajib | Kirim Bearer diikuti ID token Firebase pengguna. |\n| `Content-Type` | Header · string | Wajib | Gunakan application/json untuk isi permintaan JSON. |\n| `fineId` | JSON · string | Wajib | ID denda milik praktikan yang akan dibayar. |",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fineId\": \"{{fineId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "200 · Berhasil",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/payments/create-transaction",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "payments",
+                    "create-transaction"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"fineId\": \"sesi123_praktikan123\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{firebaseIdToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8",
+                  "type": "text"
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store",
+                  "type": "text"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"ok\": true,\n  \"data\": {\n    \"orderId\": \"lc-c7f9d3a1-4b28-4e61-a8d2-9012ef345678\",\n    \"fineId\": \"sesi123_praktikan123\",\n    \"amount\": 5000,\n    \"snapToken\": \"<token-snap>\",\n    \"redirectUrl\": \"https://app.sandbox.midtrans.com/snap/v2/vtweb/<token-snap>\",\n    \"status\": \"pending\"\n  }\n}"
+            },
+            {
+              "name": "409 · Pesanan sebelumnya masih menunggu konfirmasi",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/payments/create-transaction",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "payments",
+                    "create-transaction"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"fineId\": \"sesi123_praktikan123\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{firebaseIdToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "status": "Conflict",
+              "code": 409,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8",
+                  "type": "text"
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store",
+                  "type": "text"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"ok\": false,\n  \"error\": {\n    \"code\": \"PAYMENT_PENDING\",\n    \"message\": \"Midtrans has not confirmed that the previous order can be replaced.\"\n  }\n}"
+            },
+            {
+              "name": "409 · Denda sudah dibayar",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/payments/create-transaction",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "payments",
+                    "create-transaction"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"fineId\": \"sesi123_praktikan123\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{firebaseIdToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "status": "Conflict",
+              "code": 409,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8",
+                  "type": "text"
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store",
+                  "type": "text"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"ok\": false,\n  \"error\": {\n    \"code\": \"FINE_ALREADY_PAID\",\n    \"message\": \"This fine has already been paid.\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Terima notifikasi Midtrans",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/payments/midtrans-webhook",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "payments",
+                "midtrans-webhook"
+              ]
+            },
+            "description": "Notifikasi Midtrans bertanda tangan · 200\n\nMidtrans mengirim notifikasi JSON dengan `order_id`, `status_code`, `gross_amount`, dan `signature_key`. API memverifikasi tanda tangan sebelum memproses notifikasi dan memeriksa status langsung ke Midtrans jika pesanan yang tersimpan masih perlu diperbarui. Respons sukses berupa `{\"ok\":true}`.\n\nContoh ini menunjukkan kontrak notifikasi dari Midtrans. Jika melakukan pengujian integrasi, gunakan notifikasi yang ditandatangani Midtrans Sandbox.\n\n### Input\n\n| Input | Letak dan tipe | Ketentuan | Kegunaan |\n| --- | --- | --- | --- |\n| `Content-Type` | Header · string | Wajib | Gunakan application/json untuk isi permintaan JSON. |\n| `order_id` | JSON · string | Wajib | ID pesanan untuk mencocokkan transaksi di LabCheckIn. |\n| `status_code` | JSON · string | Wajib | Kode status tiga digit dari notifikasi Midtrans. |\n| `gross_amount` | JSON · string | Wajib | Nominal rupiah dalam bentuk teks, misalnya 5000.00. |\n| `signature_key` | JSON · string | Wajib | Tanda tangan 128 digit heksadesimal dari Midtrans untuk memverifikasi notifikasi. |\n| `transaction_id` | JSON · string | Opsional | ID transaksi dari Midtrans untuk membantu pencarian status. |",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"order_id\": \"{{orderId}}\",\n  \"status_code\": \"200\",\n  \"gross_amount\": \"5000.00\",\n  \"signature_key\": \"{{midtransSignature}}\",\n  \"transaction_id\": \"trx-midtrans-123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "200 · Berhasil",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/payments/midtrans-webhook",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "payments",
+                    "midtrans-webhook"
+                  ]
+                },
+                "auth": {
+                  "type": "noauth"
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"order_id\": \"lci-pesanan123\",\n  \"status_code\": \"200\",\n  \"gross_amount\": \"5000.00\",\n  \"signature_key\": \"<tanda-tangan-midtrans>\",\n  \"transaction_id\": \"trx-midtrans-123\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8",
+                  "type": "text"
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store",
+                  "type": "text"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"ok\": true\n}"
+            },
+            {
+              "name": "401 · Tanda tangan ditolak",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/payments/midtrans-webhook",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "payments",
+                    "midtrans-webhook"
+                  ]
+                },
+                "auth": {
+                  "type": "noauth"
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"order_id\": \"lci-pesanan123\",\n  \"status_code\": \"200\",\n  \"gross_amount\": \"5000.00\",\n  \"signature_key\": \"<tanda-tangan-midtrans>\",\n  \"transaction_id\": \"trx-midtrans-123\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8",
+                  "type": "text"
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store",
+                  "type": "text"
+                },
+                {
+                  "key": "WWW-Authenticate",
+                  "value": "Bearer",
+                  "type": "text"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"ok\": false,\n  \"error\": {\n    \"code\": \"UNAUTHENTICATED\",\n    \"message\": \"The Midtrans notification signature is invalid.\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Periksa status ke Midtrans",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/payments/{{orderId}}/status",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "payments",
+                "{{orderId}}",
+                "status"
+              ]
+            },
+            "description": "Praktikan pemilik pesanan · 200\n\nMembaca status pesanan dan memeriksanya ke Midtrans jika status tersimpan belum `success`. Respons `data` berisi `orderId`, `fineId`, `status` (`pending`, `success`, atau `failed`), dan `paidAt` (waktu ISO atau `null`).\n\n### Input\n\n| Input | Letak dan tipe | Ketentuan | Kegunaan |\n| --- | --- | --- | --- |\n| `Authorization` | Header · string | Wajib | Kirim Bearer diikuti ID token Firebase pengguna. |\n| `orderId` | Path · string | Wajib | ID pesanan dari respons checkout. |"
+          },
+          "response": [
+            {
+              "name": "200 · Berhasil",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/payments/{{orderId}}/status",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "payments",
+                    "{{orderId}}",
+                    "status"
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{firebaseIdToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8",
+                  "type": "text"
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store",
+                  "type": "text"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"ok\": true,\n  \"data\": {\n    \"orderId\": \"lc-c7f9d3a1-4b28-4e61-a8d2-9012ef345678\",\n    \"fineId\": \"sesi123_praktikan123\",\n    \"status\": \"success\",\n    \"paidAt\": \"2027-01-20T03:15:00.000Z\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Baca status tersimpan",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/payments/{{orderId}}/snapshot",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "payments",
+                "{{orderId}}",
+                "snapshot"
+              ]
+            },
+            "description": "Praktikan pemilik pesanan · 200\n\nMembaca status transaksi yang tersimpan di Firestore. Bentuk respons sama dengan endpoint status.\n\n### Input\n\n| Input | Letak dan tipe | Ketentuan | Kegunaan |\n| --- | --- | --- | --- |\n| `Authorization` | Header · string | Wajib | Kirim Bearer diikuti ID token Firebase pengguna. |\n| `orderId` | Path · string | Wajib | ID pesanan dari respons checkout. |"
+          },
+          "response": [
+            {
+              "name": "200 · Berhasil",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/payments/{{orderId}}/snapshot",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "payments",
+                    "{{orderId}}",
+                    "snapshot"
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{firebaseIdToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8",
+                  "type": "text"
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store",
+                  "type": "text"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"ok\": true,\n  \"data\": {\n    \"orderId\": \"lc-c7f9d3a1-4b28-4e61-a8d2-9012ef345678\",\n    \"fineId\": \"sesi123_praktikan123\",\n    \"status\": \"success\",\n    \"paidAt\": \"2027-01-20T03:15:00.000Z\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Lihat riwayat pembayaran",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/payments/history?count=20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "payments",
+                "history"
+              ],
+              "query": [
+                {
+                  "key": "count",
+                  "value": "20",
+                  "description": ""
+                },
+                {
+                  "key": "after",
+                  "value": "{{orderId}}",
+                  "description": "",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Praktikan · 200\n\nKirim parameter `count` antara 1–100. Untuk halaman lanjutan, isi `after` dengan `id` transaksi terakhir dari halaman sebelumnya. `data` berisi daftar transaksi pengguna, diurutkan dari yang terbaru berdasarkan `createdAt`.\n\n### Input\n\n| Input | Letak dan tipe | Ketentuan | Kegunaan |\n| --- | --- | --- | --- |\n| `Authorization` | Header · string | Wajib | Kirim Bearer diikuti ID token Firebase pengguna. |\n| `count` | Query · integer | Wajib | Jumlah maksimum transaksi per halaman, dari 1 sampai 100. |\n| `after` | Query · string | Opsional | ID transaksi terakhir dari halaman sebelumnya untuk meneruskan penelusuran. |"
+          },
+          "response": [
+            {
+              "name": "200 · Berhasil",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/payments/history?count=20",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "payments",
+                    "history"
+                  ],
+                  "query": [
+                    {
+                      "key": "count",
+                      "value": "20",
+                      "description": ""
+                    },
+                    {
+                      "key": "after",
+                      "value": "{{orderId}}",
+                      "description": "",
+                      "disabled": true
+                    }
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{firebaseIdToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8",
+                  "type": "text"
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store",
+                  "type": "text"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"ok\": true,\n  \"data\": [\n    {\n      \"id\": \"lc-c7f9d3a1-4b28-4e61-a8d2-9012ef345678\",\n      \"orderId\": \"lc-c7f9d3a1-4b28-4e61-a8d2-9012ef345678\",\n      \"fineId\": \"sesi123_praktikan123\",\n      \"sessionId\": \"sesi123\",\n      \"sessionTitle\": \"Praktikum Fisika Dasar\",\n      \"labId\": \"lab123\",\n      \"amount\": 5000,\n      \"status\": \"success\",\n      \"createdAt\": \"2027-01-20T03:00:00.000Z\",\n      \"paidAt\": \"2027-01-20T03:15:00.000Z\"\n    }\n  ]\n}"
+            }
+          ]
+        },
+        {
+          "name": "Lihat rekap pembayaran",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/payments/coordinator-report?start=2027-01-01T00:00:00.000Z&end=2027-02-01T00:00:00.000Z",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "payments",
+                "coordinator-report"
+              ],
+              "query": [
+                {
+                  "key": "start",
+                  "value": "2027-01-01T00:00:00.000Z",
+                  "description": ""
+                },
+                {
+                  "key": "end",
+                  "value": "2027-02-01T00:00:00.000Z",
+                  "description": ""
+                }
+              ]
+            },
+            "description": "Aslab · 200\n\nKirim `start` dan `end` dalam UTC ISO 8601 dengan milidetik. Rentang harus positif dan paling lama 32 hari. API memilih transaksi berdasarkan `createdAt` sejak `start` hingga sebelum `end`. `data` memuat daftar transaksi beserta `duplicateSettlementOf` dan `reconciliationStatus` jika tersedia.\n\n### Input\n\n| Input | Letak dan tipe | Ketentuan | Kegunaan |\n| --- | --- | --- | --- |\n| `Authorization` | Header · string | Wajib | Kirim Bearer diikuti ID token Firebase pengguna. |\n| `start` | Query · string (ISO 8601 UTC) | Wajib | Awal rentang waktu pembuatan transaksi, termasuk waktu ini. |\n| `end` | Query · string (ISO 8601 UTC) | Wajib | Akhir rentang yang tidak ikut dihitung. Maksimal 32 hari setelah start. |"
+          },
+          "response": [
+            {
+              "name": "200 · Berhasil",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/payments/coordinator-report?start=2027-01-01T00:00:00.000Z&end=2027-02-01T00:00:00.000Z",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "payments",
+                    "coordinator-report"
+                  ],
+                  "query": [
+                    {
+                      "key": "start",
+                      "value": "2027-01-01T00:00:00.000Z",
+                      "description": ""
+                    },
+                    {
+                      "key": "end",
+                      "value": "2027-02-01T00:00:00.000Z",
+                      "description": ""
+                    }
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{firebaseIdToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8",
+                  "type": "text"
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store",
+                  "type": "text"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"ok\": true,\n  \"data\": [\n    {\n      \"id\": \"lc-c7f9d3a1-4b28-4e61-a8d2-9012ef345678\",\n      \"orderId\": \"lc-c7f9d3a1-4b28-4e61-a8d2-9012ef345678\",\n      \"fineId\": \"sesi123_praktikan123\",\n      \"sessionId\": \"sesi123\",\n      \"sessionTitle\": \"Praktikum Fisika Dasar\",\n      \"labId\": \"lab123\",\n      \"amount\": 5000,\n      \"status\": \"success\",\n      \"createdAt\": \"2027-01-20T03:00:00.000Z\",\n      \"paidAt\": \"2027-01-20T03:15:00.000Z\",\n      \"duplicateSettlementOf\": null,\n      \"reconciliationStatus\": null\n    }\n  ]\n}"
+            },
+            {
+              "name": "403 · Peran tanpa akses rekap",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/payments/coordinator-report?start=2027-01-01T00:00:00.000Z&end=2027-02-01T00:00:00.000Z",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "payments",
+                    "coordinator-report"
+                  ],
+                  "query": [
+                    {
+                      "key": "start",
+                      "value": "2027-01-01T00:00:00.000Z",
+                      "description": ""
+                    },
+                    {
+                      "key": "end",
+                      "value": "2027-02-01T00:00:00.000Z",
+                      "description": ""
+                    }
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{firebaseIdToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "status": "Forbidden",
+              "code": 403,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8",
+                  "type": "text"
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store",
+                  "type": "text"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"ok\": false,\n  \"error\": {\n    \"code\": \"FORBIDDEN\",\n    \"message\": \"Akses rekap pembayaran belum diizinkan.\"\n  }\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Token perangkat",
+      "item": [
+        {
+          "name": "Daftarkan token push",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/device-tokens",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "device-tokens"
+              ]
+            },
+            "description": "Firebase · 204\n\nMendaftarkan `installationId` dan `expoPushToken`. `detachKey` bersifat opsional. Jika digunakan, buat 32 byte acak kriptografis dan enkode ke base64url tanpa padding. Buat kunci baru pada setiap login baru, lalu gunakan kunci yang sama saat memperbarui registrasi tersebut sebelum masa berlakunya habis dalam tujuh hari.\n\n### Input\n\n| Input | Letak dan tipe | Ketentuan | Kegunaan |\n| --- | --- | --- | --- |\n| `Authorization` | Header · string | Wajib | Kirim Bearer diikuti ID token Firebase pengguna. |\n| `Content-Type` | Header · string | Wajib | Gunakan application/json untuk isi permintaan JSON. |\n| `installationId` | JSON · string | Wajib | ID stabil instalasi, menggunakan 16–128 huruf A–Z atau a–z, angka, garis bawah, atau tanda hubung. |\n| `expoPushToken` | JSON · string | Wajib | Token Expo untuk mengirim notifikasi ke instalasi ini. |\n| `detachKey` | JSON · string | Opsional | Kunci pelepasan registrasi. Gunakan 32 byte acak dalam base64url tanpa padding (43 karakter). |",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"installationId\": \"{{installationId}}\",\n  \"expoPushToken\": \"{{expoPushToken}}\",\n  \"detachKey\": \"{{detachKey}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "204 · Tanpa isi",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/device-tokens",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "device-tokens"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"installationId\": \"instalasi-LCI-123\",\n  \"expoPushToken\": \"ExponentPushToken[<token-expo>]\",\n  \"detachKey\": \"<kunci-pelepasan>\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{firebaseIdToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "status": "No Content",
+              "code": 204,
+              "_postman_previewlanguage": "text",
+              "header": [
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store",
+                  "type": "text"
+                }
+              ],
+              "cookie": [],
+              "body": ""
+            },
+            {
+              "name": "409 · Registrasi sudah dilepas",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/device-tokens",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "device-tokens"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"installationId\": \"instalasi-LCI-123\",\n  \"expoPushToken\": \"ExponentPushToken[<token-expo>]\",\n  \"detachKey\": \"<kunci-pelepasan>\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{firebaseIdToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "status": "Conflict",
+              "code": 409,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8",
+                  "type": "text"
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store",
+                  "type": "text"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"ok\": false,\n  \"error\": {\n    \"code\": \"ATTACHMENT_DETACHED\",\n    \"message\": \"This push attachment was detached. Sign in again to register it.\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Lepas registrasi dengan kunci",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/device-tokens/detach",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "device-tokens",
+                "detach"
+              ]
+            },
+            "description": "Kunci pelepasan · 204\n\nKirim `installationId` dan `detachKey` dari registrasi yang ingin dilepas. Permintaan tetap dapat dikirim setelah keluar dari Firebase. Percobaan ulang dengan kunci lama yang sudah dilepas juga mengembalikan `204`.\n\n### Input\n\n| Input | Letak dan tipe | Ketentuan | Kegunaan |\n| --- | --- | --- | --- |\n| `Content-Type` | Header · string | Wajib | Gunakan application/json untuk isi permintaan JSON. |\n| `installationId` | JSON · string | Wajib | ID stabil instalasi, menggunakan 16–128 huruf A–Z atau a–z, angka, garis bawah, atau tanda hubung. |\n| `detachKey` | JSON · string | Wajib | Kunci pelepasan registrasi. Gunakan 32 byte acak dalam base64url tanpa padding (43 karakter). |",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"installationId\": \"{{installationId}}\",\n  \"detachKey\": \"{{detachKey}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "204 · Tanpa isi",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/device-tokens/detach",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "device-tokens",
+                    "detach"
+                  ]
+                },
+                "auth": {
+                  "type": "noauth"
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"installationId\": \"instalasi-LCI-123\",\n  \"detachKey\": \"<kunci-pelepasan>\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "No Content",
+              "code": 204,
+              "_postman_previewlanguage": "text",
+              "header": [
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store",
+                  "type": "text"
+                }
+              ],
+              "cookie": [],
+              "body": ""
+            }
+          ]
+        },
+        {
+          "name": "Hapus registrasi perangkat lama",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/device-tokens",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "device-tokens"
+              ]
+            },
+            "description": "Firebase · 204\n\nKirim JSON berisi `installationId` untuk menghapus registrasi lama yang dibuat tanpa `detachKey`.\n\n### Input\n\n| Input | Letak dan tipe | Ketentuan | Kegunaan |\n| --- | --- | --- | --- |\n| `Authorization` | Header · string | Wajib | Kirim Bearer diikuti ID token Firebase pengguna. |\n| `Content-Type` | Header · string | Wajib | Gunakan application/json untuk isi permintaan JSON. |\n| `installationId` | JSON · string | Wajib | ID stabil instalasi, menggunakan 16–128 huruf A–Z atau a–z, angka, garis bawah, atau tanda hubung. |",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"installationId\": \"{{installationId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "204 · Tanpa isi",
+              "originalRequest": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/device-tokens",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "device-tokens"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"installationId\": \"instalasi-LCI-123\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{firebaseIdToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "status": "No Content",
+              "code": 204,
+              "_postman_previewlanguage": "text",
+              "header": [
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store",
+                  "type": "text"
+                }
+              ],
+              "cookie": [],
+              "body": ""
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Peninjauan izin",
+      "item": [
+        {
+          "name": "Setujui permohonan izin",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/leave/{{leaveId}}/approve",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "leave",
+                "{{leaveId}}",
+                "approve"
+              ]
+            },
+            "description": "Asprak yang ditugaskan · 200\n\nMenyetujui permohonan izin yang masih menunggu. Isi permintaan boleh kosong atau memuat `reviewNote` hingga 500 karakter setelah spasi di tepi dihapus.\n\n### Input\n\n| Input | Letak dan tipe | Ketentuan | Kegunaan |\n| --- | --- | --- | --- |\n| `Authorization` | Header · string | Wajib | Kirim Bearer diikuti ID token Firebase pengguna. |\n| `Content-Type` | Header · string | Jika mengirim JSON | Gunakan application/json untuk isi permintaan JSON. |\n| `leaveId` | Path · string | Wajib | Pasangan ID sesi dan UID praktikan dalam array JSON yang dienkode untuk URL. |\n| `reviewNote` | JSON · string atau null | Opsional | Catatan persetujuan, maksimal 500 karakter setelah spasi di tepi dihapus. Terima teks, null, atau hilangkan kolom ini. |",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reviewNote\": \"Surat keterangan sudah diperiksa.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "200 · Berhasil",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/leave/{{leaveId}}/approve",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "leave",
+                    "{{leaveId}}",
+                    "approve"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"reviewNote\": \"Surat keterangan sudah diperiksa.\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{firebaseIdToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8",
+                  "type": "text"
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store",
+                  "type": "text"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"ok\": true,\n  \"data\": {\n    \"sessionId\": \"sesi123\",\n    \"studentId\": \"praktikan123\",\n    \"status\": \"approved\",\n    \"reviewedBy\": \"asprak123\",\n    \"reviewNote\": \"Surat keterangan sudah diperiksa.\",\n    \"notification\": {\n      \"status\": \"queued\",\n      \"jobId\": \"<id-pekerjaan-notifikasi>\"\n    }\n  }\n}"
+            },
+            {
+              "name": "409 · Izin sudah diputuskan",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/leave/{{leaveId}}/approve",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "leave",
+                    "{{leaveId}}",
+                    "approve"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"reviewNote\": \"Surat keterangan sudah diperiksa.\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{firebaseIdToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "status": "Conflict",
+              "code": 409,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8",
+                  "type": "text"
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store",
+                  "type": "text"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"ok\": false,\n  \"error\": {\n    \"code\": \"CONFLICT\",\n    \"message\": \"The leave request is no longer pending.\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Tolak permohonan izin",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/leave/{{leaveId}}/reject",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "leave",
+                "{{leaveId}}",
+                "reject"
+              ]
+            },
+            "description": "Asprak yang ditugaskan · 200\n\nMenolak permohonan izin yang masih menunggu. `reviewNote` wajib diisi dengan 5–500 karakter setelah spasi di tepi dihapus.\n\n### Input\n\n| Input | Letak dan tipe | Ketentuan | Kegunaan |\n| --- | --- | --- | --- |\n| `Authorization` | Header · string | Wajib | Kirim Bearer diikuti ID token Firebase pengguna. |\n| `Content-Type` | Header · string | Wajib | Gunakan application/json untuk isi permintaan JSON. |\n| `leaveId` | Path · string | Wajib | Pasangan ID sesi dan UID praktikan dalam array JSON yang dienkode untuk URL. |\n| `reviewNote` | JSON · string | Wajib | Alasan penolakan untuk praktikan. Gunakan 5–500 karakter setelah spasi di tepi dihapus. |",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reviewNote\": \"Mohon lampirkan surat keterangan yang sesuai.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "200 · Berhasil",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/leave/{{leaveId}}/reject",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "leave",
+                    "{{leaveId}}",
+                    "reject"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"reviewNote\": \"Mohon lampirkan surat keterangan yang sesuai.\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{firebaseIdToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8",
+                  "type": "text"
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store",
+                  "type": "text"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"ok\": true,\n  \"data\": {\n    \"sessionId\": \"sesi123\",\n    \"studentId\": \"praktikan123\",\n    \"status\": \"rejected\",\n    \"reviewedBy\": \"asprak123\",\n    \"reviewNote\": \"Mohon lampirkan surat keterangan yang sesuai.\",\n    \"notification\": {\n      \"status\": \"queued\",\n      \"jobId\": \"<id-pekerjaan-notifikasi>\"\n    }\n  }\n}"
+            },
+            {
+              "name": "400 · Alasan penolakan terlalu pendek",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/leave/{{leaveId}}/reject",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "leave",
+                    "{{leaveId}}",
+                    "reject"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"reviewNote\": \"Ya\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{firebaseIdToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8",
+                  "type": "text"
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store",
+                  "type": "text"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"ok\": false,\n  \"error\": {\n    \"code\": \"VALIDATION_ERROR\",\n    \"message\": \"A rejection requires a reviewNote of 5 to 500 characters.\"\n  }\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Cloudflare Leave-AI Worker",
+      "description": "Layanan terpisah dari Express yang didokumentasikan di Bab 3.9 laporan. Isi leaveAiBaseUrl sesuai konfigurasi EXPO_PUBLIC_LEAVE_AI_API_URL.",
+      "item": [
+        {
+          "name": "Ajukan klasifikasi izin",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{leaveAiBaseUrl}}/classify-leave",
+              "host": [
+                "{{leaveAiBaseUrl}}"
+              ],
+              "path": [
+                "classify-leave"
+              ]
+            },
+            "description": "Praktikan pemilik pengajuan atau Asprak pengampu · 200\n\nMeminta Cloudflare Worker menganalisis pengajuan izin yang sudah tersimpan. Respons HTTP langsung hanya berisi status awal. Hasil akhir ditulis ke field `ai` pada dokumen partisipasi di Firestore. Saat cooldown, Worker dapat merespons 429.\n\n### Input\n\n| Input | Letak dan tipe | Ketentuan | Kegunaan |\n| --- | --- | --- | --- |\n| `Authorization` | Header · string | Wajib | Firebase ID token pengguna sebagai Bearer. |\n| `Content-Type` | Header · string | Wajib | Gunakan application/json. |\n| `sessionId` | JSON · string | Wajib | ID sesi yang memuat pengajuan izin. |\n| `studentId` | JSON · string | Wajib | UID praktikan pemilik pengajuan. |",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sessionId\": \"{{sessionId}}\",\n  \"studentId\": \"{{studentId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "200 · Analisis sedang diproses",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{leaveAiBaseUrl}}/classify-leave",
+                  "host": [
+                    "{{leaveAiBaseUrl}}"
+                  ],
+                  "path": [
+                    "classify-leave"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"sessionId\": \"{{sessionId}}\",\n  \"studentId\": \"{{studentId}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{firebaseIdToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8",
+                  "type": "text"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"aiStatus\": \"processing\"\n}"
+            },
+            {
+              "name": "503 · Analisis sementara tidak tersedia",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{leaveAiBaseUrl}}/classify-leave",
+                  "host": [
+                    "{{leaveAiBaseUrl}}"
+                  ],
+                  "path": [
+                    "classify-leave"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"sessionId\": \"{{sessionId}}\",\n  \"studentId\": \"{{studentId}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{firebaseIdToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "status": "Service Unavailable",
+              "code": 503,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8",
+                  "type": "text"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"error\": \"Layanan analisis AI belum tersedia.\"\n}"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:3000",
+      "type": "string",
+      "description": "Alamat API Express tanpa garis miring akhir."
+    },
+    {
+      "key": "firebaseIdToken",
+      "value": "",
+      "type": "string",
+      "description": "Firebase ID token sementara untuk peran yang tercantum pada permintaan."
+    },
+    {
+      "key": "leaveAiBaseUrl",
+      "value": "",
+      "type": "string",
+      "description": "Alamat Cloudflare Worker dari EXPO_PUBLIC_LEAVE_AI_API_URL tanpa garis miring akhir."
+    },
+    {
+      "key": "classId",
+      "value": "kelas123",
+      "type": "string",
+      "description": "ID dokumen kelas di lingkungan pengujian."
+    },
+    {
+      "key": "labId",
+      "value": "lab123",
+      "type": "string",
+      "description": "ID dokumen laboratorium aktif."
+    },
+    {
+      "key": "assistantId",
+      "value": "asprak123",
+      "type": "string",
+      "description": "UID Asprak aktif yang ditugaskan."
+    },
+    {
+      "key": "sessionId",
+      "value": "sesi123",
+      "type": "string",
+      "description": "ID sesi dari respons pembuatan sesi atau data pengujian."
+    },
+    {
+      "key": "sessionStartsAt",
+      "value": "2027-01-20T02:00:00.000Z",
+      "type": "string",
+      "description": "Waktu mulai sesi contoh dalam UTC ISO 8601 dengan milidetik. Atur ke waktu mendatang saat membuat sesi."
+    },
+    {
+      "key": "sessionEndsAt",
+      "value": "2027-01-20T04:00:00.000Z",
+      "type": "string",
+      "description": "Waktu akhir sesi yang lebih besar dari sessionStartsAt."
+    },
+    {
+      "key": "proposedEndsAt",
+      "value": "2027-01-20T04:30:00.000Z",
+      "type": "string",
+      "description": "Waktu akhir yang diusulkan untuk perubahan jadwal."
+    },
+    {
+      "key": "sessionCreationRequestId",
+      "value": "buat-sesi-kelas123-20270120",
+      "type": "string",
+      "description": "ID untuk percobaan ulang dengan isi yang sama. Buat ID baru untuk permintaan pembuatan lain."
+    },
+    {
+      "key": "scheduleRequestId",
+      "value": "usulan123",
+      "type": "string",
+      "description": "ID usulan perubahan jadwal untuk diputuskan oleh Aslab."
+    },
+    {
+      "key": "qrToken",
+      "value": "",
+      "type": "string",
+      "description": "Nilai token dari string qrPayload yang diterbitkan untuk sesi yang sama."
+    },
+    {
+      "key": "locationCapturedAt",
+      "value": "1800410400000",
+      "type": "string",
+      "description": "Waktu pengambilan lokasi perangkat, dalam milidetik Unix. Ganti nilai contoh sebelum check-in."
+    },
+    {
+      "key": "studentId",
+      "value": "praktikan123",
+      "type": "string",
+      "description": "UID praktikan pemilik pengajuan izin."
+    },
+    {
+      "key": "leaveId",
+      "value": "%5B%22sesi123%22%2C%22praktikan123%22%5D",
+      "type": "string",
+      "description": "Hasil encodeURIComponent(JSON.stringify([sessionId, studentId])). Hitung ulang ketika ID berubah."
+    },
+    {
+      "key": "fineId",
+      "value": "sesi123_praktikan123",
+      "type": "string",
+      "description": "ID denda yang dimiliki praktikan."
+    },
+    {
+      "key": "orderId",
+      "value": "lc-c7f9d3a1-4b28-4e61-a8d2-9012ef345678",
+      "type": "string",
+      "description": "ID pesanan dari respons checkout."
+    },
+    {
+      "key": "midtransSignature",
+      "value": "",
+      "type": "string",
+      "description": "Tanda tangan yang dikirim Midtrans Sandbox untuk notifikasi contoh."
+    },
+    {
+      "key": "installationId",
+      "value": "instalasi-LCI-123",
+      "type": "string",
+      "description": "ID stabil instalasi aplikasi."
+    },
+    {
+      "key": "expoPushToken",
+      "value": "",
+      "type": "string",
+      "description": "Token push Expo instalasi pengujian."
+    },
+    {
+      "key": "detachKey",
+      "value": "",
+      "type": "string",
+      "description": "Kunci pelepasan registrasi yang sama dengan saat pendaftaran, 43 karakter base64url."
+    }
+  ]
+}

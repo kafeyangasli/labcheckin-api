@@ -34,8 +34,12 @@ app.get("/payment-return.html", (_req, res) => {
     res.set("Content-Language", "id");
     res.sendFile(path.resolve(import.meta.dirname, "../public/api-docs.html"));
   });
+  app.get("/api/v1/docs/postman.json", (_req, res) => {
+    res.set("Content-Language", "id");
+    res.sendFile(path.resolve(import.meta.dirname, "../public/postman.json"));
+  });
   app.use(
-    "/api/v1/docs/",
+    "/api/v1/",
     createRateLimiter(),
     express.json({ limit: "16kb", inflate: false }),
     createApiRouter(auth, firestore, locationPolicy),
