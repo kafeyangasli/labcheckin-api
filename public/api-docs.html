@@ -1,0 +1,442 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Referensi API LabCheckIn untuk presensi, penjadwalan, perizinan, pembayaran, dan notifikasi.">
+  <title>Dokumentasi API LabCheckIn</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --paper: #f7f8fc;
+      --surface: #fff;
+      --ink: #132b48;
+      --muted: #445872;
+      --line: #dce4ef;
+      --link: #21578e;
+      --accent: #f2c94c;
+      --mono: ui-monospace, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--paper); color: var(--ink); font: 1rem/1.65 system-ui, sans-serif; }
+    a { color: var(--link); text-underline-offset: .2em; }
+    :focus-visible { outline: 2px solid var(--link); outline-offset: 3px; }
+    .wrap { width: min(100% - 2 * clamp(1rem, 5vw, 3rem), 74rem); margin-inline: auto; }
+    .skip { position: absolute; inset-inline-start: 1rem; transform: translateY(-120%); background: var(--surface); padding: .5rem 1rem; }
+    .skip:focus { transform: translateY(.5rem); }
+    .hero { background: #132b48; color: #fff; border-bottom: .25rem solid var(--accent); padding-block: clamp(2.5rem, 6vw, 5rem); }
+    .hero h1 { margin: 0; font-size: clamp(2.1rem, 6vw, 4.3rem); letter-spacing: -.055em; line-height: 1.08; }
+    .hero p { color: #dbe7f5; max-width: 44rem; margin-block: 1rem 1.35rem; }
+    .hero a { color: var(--accent); }
+    .hero a:focus-visible { outline-color: var(--accent); }
+    .layout { display: grid; grid-template-columns: 12rem minmax(0, 1fr); gap: clamp(1.75rem, 5vw, 4.5rem); padding-block: 2.5rem 4rem; }
+    nav { position: sticky; top: 1.25rem; max-height: calc(100vh - 2.5rem); overflow: auto; align-self: start; }
+    nav h2 { margin: 0 0 .5rem; font-size: 1rem; }
+    nav ul { list-style: none; margin: 0; padding: 0; }
+    nav a { display: block; padding: .3rem 0; }
+    section { scroll-margin-top: 1rem; }
+    section + section { margin-top: 2.75rem; }
+    main h2 { margin: 0 0 .45rem; font-size: clamp(1.45rem, 3vw, 2rem); letter-spacing: -.03em; line-height: 1.25; }
+    p { margin: .55rem 0 .8rem; }
+    code { font: .88em/1.65 var(--mono); overflow-wrap: anywhere; }
+    :not(pre, summary) > code { padding: .12em .28em; border-radius: .25rem; background: #eaf0f8; }
+    pre { overflow: auto; background: #152a42; color: #eff5ff; padding: .9rem 1rem; border-radius: .55rem; margin: .6rem 0 1rem; }
+    pre code { overflow-wrap: normal; }
+    details { background: var(--surface); border: 1px solid var(--line); border-radius: .55rem; margin-block: .55rem; }
+    summary { cursor: pointer; padding: .75rem .9rem; overflow-wrap: anywhere; }
+    summary:hover { background: #eef3f9; border-radius: inherit; }
+    summary::marker { color: var(--link); }
+    summary b { display: inline-block; margin-inline: .35rem .45rem; border-radius: .25rem; padding-inline: .4rem; font: 700 .75rem/1.75 var(--mono); vertical-align: .08em; }
+    .get { background: #def2eb; color: #135747; }
+    .post { background: #e3edff; color: #204b86; }
+    .patch { background: #ffedc7; color: #6b4703; }
+    .delete { background: #fce4e7; color: #852641; }
+    .endpoint { border-top: 1px solid var(--line); padding: .5rem 1rem; }
+    .access { color: var(--muted); font-size: .9rem; }
+    table { width: 100%; background: var(--surface); border-collapse: collapse; text-align: left; }
+    th, td { border: 1px solid var(--line); padding: .5rem .65rem; vertical-align: top; }
+    thead { background: #eaf0f8; }
+
+    @media (max-width: 48rem) {
+      .layout { grid-template-columns: minmax(0, 1fr); }
+      nav { position: static; max-height: none; padding-bottom: 1rem; border-bottom: 1px solid var(--line); }
+      nav ul { display: flex; flex-wrap: wrap; column-gap: 1.1rem; }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip" href="#isi">Lewati ke isi dokumentasi</a>
+  <header class="hero" id="atas">
+    <div class="wrap">
+      <h1>Dokumentasi API LabCheckIn</h1>
+      <p>Referensi REST API untuk presensi praktikum, penjadwalan laboratorium, perizinan, pembayaran denda, dan notifikasi perangkat.</p>
+      <a href="#mulai">Mulai integrasi</a>
+    </div>
+  </header>
+
+  <div class="layout wrap">
+    <nav aria-labelledby="daftar-isi">
+      <h2 id="daftar-isi">Daftar isi</h2>
+      <ul>
+        <li><a href="#mulai">Mulai integrasi</a></li>
+        <li><a href="#umum">Umum</a></li>
+        <li><a href="#katalog">Kelas dan laboratorium</a></li>
+        <li><a href="#sesi">Sesi dan jadwal</a></li>
+        <li><a href="#presensi">Presensi</a></li>
+        <li><a href="#pembayaran">Pembayaran</a></li>
+        <li><a href="#perangkat">Token perangkat</a></li>
+        <li><a href="#izin">Peninjauan izin</a></li>
+        <li><a href="#galat">Respons galat</a></li>
+      </ul>
+    </nav>
+
+    <main id="isi" tabindex="-1">
+      <section id="mulai">
+        <h2>Mulai integrasi</h2>
+        <p>Gunakan skema, host, dan port halaman ini sebagai alamat dasar API. Alamat lokal bawaan adalah <code>http://127.0.0.1:3000</code>. Gunakan HTTPS di produksi.</p>
+        <p>Setelah pengguna masuk melalui Firebase Auth, ambil ID token dengan <code>user.getIdToken()</code> dan kirim sebagai <code>Authorization: Bearer &lt;firebase-id-token&gt;</code>. Izin akses mengikuti peran dan penugasan pengguna. Aslab memakai peran <code>coordinator</code>, Asprak memakai <code>assistant</code>, dan Praktikan memakai <code>student</code>.</p>
+        <pre><code>curl http://127.0.0.1:3000/api/v1/auth/me \
+  -H "Authorization: Bearer &lt;firebase-id-token&gt;"</code></pre>
+        <p>Untuk permintaan berisi JSON, kirim <code>Content-Type: application/json</code>. Batas isi permintaan adalah 16 KiB. Ganti parameter seperti <code>:sessionId</code> dengan nilai sebenarnya dan enkode nilai untuk URL. Respons JSON sukses biasanya berbentuk <code>{"ok":true,"data":…}</code>. Respons <code>204</code> dikirim tanpa isi.</p>
+        <p>Untuk Expo Web dengan origin terpisah, tambahkan origin aplikasi ke <code>CORS_ALLOWED_ORIGINS</code>. Origin yang diizinkan dapat membaca header respons <code>Date</code>.</p>
+      </section>
+
+      <section id="umum">
+        <h2>Umum</h2>
+        <p>Buka rute di bawah ini untuk melihat akses, parameter, dan responsnya.</p>
+        <details>
+          <summary><b class="get">GET</b> <code>/health</code></summary>
+          <div class="endpoint">
+            <p class="access">Publik · 200</p>
+            <p>Memeriksa apakah proses Express merespons.</p>
+            <pre><code>{"status":"ok"}</code></pre>
+          </div>
+        </details>
+        <details>
+          <summary><b class="get">GET</b> <code>/api/v1/auth/me</code></summary>
+          <div class="endpoint">
+            <p class="access">Firebase · 200</p>
+            <p>Mengembalikan UID dari ID token Firebase yang telah diverifikasi.</p>
+            <pre><code>{"ok":true,"data":{"uid":"pengguna123"}}</code></pre>
+          </div>
+        </details>
+        <details>
+          <summary><b class="get">GET</b> <code>/payment-return.html</code></summary>
+          <div class="endpoint">
+            <p class="access">Publik · 200 HTML</p>
+            <p>Halaman pengembalian dari checkout yang membuka kembali aplikasi LabCheckIn. Gunakan endpoint <a href="#pembayaran">status pembayaran</a> untuk mengambil hasil transaksi.</p>
+          </div>
+        </details>
+      </section>
+
+      <section id="katalog">
+        <h2>Kelas dan laboratorium</h2>
+        <p>Aslab dapat mengelola katalog melalui rute berikut. Kode kelas aktif dan ID geotag laboratorium aktif harus unik. Pemeriksaan mengabaikan kapitalisasi dan spasi di awal atau akhir.</p>
+        <details>
+          <summary><b class="post">POST</b> <code>/api/v1/classes</code></summary>
+          <div class="endpoint">
+            <p class="access">Aslab · 200</p>
+            <p>Membuat kelas. <code>labId</code> dan <code>aslabId</code> opsional. Gunakan bilangan bulat untuk <code>fineAmount</code> (minimal 1) dan <code>gracePeriodMinutes</code> (minimal 0). Respons berisi <code>data.classId</code>.</p>
+            <pre><code>{
+  "name": "Fisika Dasar A",
+  "code": "FD-A",
+  "course": "Fisika Dasar",
+  "assistantId": "asprak123",
+  "labId": "lab123",
+  "fineAmount": 5000,
+  "gracePeriodMinutes": 10
+}</code></pre>
+          </div>
+        </details>
+        <details>
+          <summary><b class="patch">PATCH</b> <code>/api/v1/classes/:classId</code></summary>
+          <div class="endpoint">
+            <p class="access">Aslab · 204</p>
+            <p>Kirim kolom yang ingin diubah. <code>{"isArchived":true}</code> mengarsipkan kelas. <code>labId</code> atau <code>aslabId</code> dapat diisi <code>null</code> untuk melepas tautannya.</p>
+          </div>
+        </details>
+        <details>
+          <summary><b class="post">POST</b> <code>/api/v1/laboratories</code></summary>
+          <div class="endpoint">
+            <p class="access">Aslab · 200</p>
+            <p>Membuat laboratorium dan mengembalikan <code>data.labId</code>. Kirim <code>latitude</code> dan <code>longitude</code> sebagai pasangan angka. <code>isActive</code> bernilai <code>true</code> secara bawaan. <code>capacity</code> (bilangan bulat positif) dan <code>description</code> (teks) opsional.</p>
+            <pre><code>{"name":"Lab Fisika","geotagId":"FIS01","latitude":-7.05,"longitude":110.44,"radiusMeters":40}</code></pre>
+          </div>
+        </details>
+        <details>
+          <summary><b class="patch">PATCH</b> <code>/api/v1/laboratories/:labId</code></summary>
+          <div class="endpoint">
+            <p class="access">Aslab · 204</p>
+            <p>Kirim kolom yang ingin diubah. Untuk memperbarui koordinat, kirim kedua angka koordinat. Isi <code>capacity</code> atau <code>description</code> dengan <code>null</code> untuk menghapus nilainya. Laboratorium yang dinonaktifkan tetap tertaut ke sesi, tetapi operasi presensi sesi tersebut ditolak.</p>
+          </div>
+        </details>
+        <details>
+          <summary><b class="delete">DELETE</b> <code>/api/v1/laboratories/:labId</code></summary>
+          <div class="endpoint">
+            <p class="access">Aslab · 204</p>
+            <p>Menghapus laboratorium dan usulan jadwal berstatus <code>pending</code> yang memilih lab tersebut. Jika kelas, sesi, denda, atau transaksi pembayaran masih merujuk ke lab, API mengembalikan <code>409 CONFLICT</code>.</p>
+          </div>
+        </details>
+      </section>
+
+      <section id="sesi">
+        <h2>Sesi dan jadwal</h2>
+        <p>Kirim <code>startsAt</code> dan <code>endsAt</code> dalam format UTC ISO 8601 dengan milidetik, seperti keluaran <code>Date.toISOString()</code>. Sesi yang bersebelahan dapat menggunakan ruang yang sama.</p>
+        <details>
+          <summary><b class="post">POST</b> <code>/api/v1/sessions/availability</code></summary>
+          <div class="endpoint">
+            <p class="access">Aslab atau Asprak yang ditugaskan · 200</p>
+            <p>Memeriksa ketersediaan tanpa memesan ruang. Kirim <code>classId</code>, <code>startsAt</code>, <code>endsAt</code>, serta <code>labId</code> atau <code>room</code>. Untuk data lama, <code>room</code> dicocokkan dengan nama ruang secara persis. Hasilnya berupa boolean pada <code>data.available</code>.</p>
+          </div>
+        </details>
+        <details>
+          <summary><b class="post">POST</b> <code>/api/v1/sessions</code></summary>
+          <div class="endpoint">
+            <p class="access">Aslab · 200</p>
+            <p>Membuat sesi berstatus <code>not_open</code> dan mengembalikan <code>data.sessionId</code>. Untuk mencoba ulang setelah respons terputus, kirim data dan <code>requestId</code> yang sama. Gunakan ID baru jika datanya berubah. ID terdiri dari 16–128 huruf Latin, angka, garis bawah, atau tanda hubung.</p>
+            <pre><code>{
+  "classId": "kelas123",
+  "labId": "lab123",
+  "title": "Praktikum Fisika Dasar",
+  "timeZone": "Asia/Jakarta",
+  "startsAt": "2027-01-20T02:00:00.000Z",
+  "endsAt": "2027-01-20T04:00:00.000Z",
+  "requestId": "buat-sesi-kelas123-20270120"
+}</code></pre>
+          </div>
+        </details>
+        <details>
+          <summary><b class="post">POST</b> <code>/api/v1/sessions/:sessionId/open</code></summary>
+          <div class="endpoint">
+            <p class="access">Asprak yang ditugaskan · 200</p>
+            <p>Kirim <code>{}</code> untuk membuka sesi pada atau setelah waktu mulai. Sesi harus berstatus <code>not_open</code> dan terhubung ke kelas dan laboratorium yang aktif dengan area presensi yang valid. Respons berisi <code>data.status: "open"</code>, detail jadwal, dan jumlah pekerjaan notifikasi pada <code>data.notification.queuedJobs</code>. Asprak menutup sesi secara manual melalui alur Firestore.</p>
+          </div>
+        </details>
+        <details>
+          <summary><b class="patch">PATCH</b> <code>/api/v1/sessions/:sessionId/schedule</code></summary>
+          <div class="endpoint">
+            <p class="access">Asprak yang ditugaskan · 200</p>
+            <p>Mengajukan perubahan jadwal untuk sesi yang belum pernah dibuka. Kirim setidaknya satu dari <code>labId</code>, <code>startsAt</code>, atau <code>endsAt</code>. Respons <code>data</code> berisi <code>requestId</code>, <code>sessionId</code>, dan <code>status: "pending"</code>. Jadwal sesi berubah setelah Aslab menyetujui usulan.</p>
+          </div>
+        </details>
+        <details>
+          <summary><b class="get">GET</b> <code>/api/v1/sessions/:sessionId/schedule</code></summary>
+          <div class="endpoint">
+            <p class="access">Asprak yang ditugaskan · 200</p>
+            <p>Membaca usulan yang masih menunggu atau keputusan terakhir. <code>data</code> berisi <code>requestId</code>, <code>status</code>, dan <code>stale</code>, atau <code>null</code> jika belum ada pengajuan. <code>stale: true</code> menandakan prasyarat usulan sudah berubah.</p>
+          </div>
+        </details>
+        <details>
+          <summary><b class="get">GET</b> <code>/api/v1/sessions/schedule-requests</code></summary>
+          <div class="endpoint">
+            <p class="access">Aslab · 200</p>
+            <p>Mengembalikan daftar usulan berstatus <code>pending</code> dalam <code>data</code>. Gunakan <code>id</code> dari daftar sebagai <code>:requestId</code>. Setiap entri memuat jadwal asal dan usulan pada <code>baseSchedule</code> dan <code>proposedSchedule</code>.</p>
+          </div>
+        </details>
+        <details>
+          <summary><b class="post">POST</b> <code>/api/v1/sessions/schedule-requests/:requestId/decision</code></summary>
+          <div class="endpoint">
+            <p class="access">Aslab · 200</p>
+            <p>Kirim <code>{"decision":"approved"}</code> atau <code>{"decision":"rejected"}</code>. Persetujuan memeriksa ulang sesi, laboratorium, dan bentrok jadwal sebelum memperbarui sesi serta menjadwalkan notifikasi. Respons <code>data</code> memuat <code>requestId</code>, <code>status</code>, dan <code>sessionId</code>.</p>
+          </div>
+        </details>
+        <details>
+          <summary><b class="get">GET</b> <code>/api/v1/sessions/:sessionId/historical-class</code></summary>
+          <div class="endpoint">
+            <p class="access">Praktikan dengan catatan partisipasi pada sesi · 200</p>
+            <p>Mengembalikan nama kelas, mata kuliah, dan kode pada <code>data.name</code>, <code>data.course</code>, dan <code>data.code</code>. Nilai yang tidak tersedia dikembalikan sebagai <code>null</code>.</p>
+          </div>
+        </details>
+      </section>
+
+      <section id="presensi">
+        <h2>Presensi</h2>
+        <p>Operasi QR dan check-in memerlukan sesi terbuka, kelas aktif, dan laboratorium aktif dengan area presensi yang valid.</p>
+        <details id="qr-terbit">
+          <summary><b class="post">POST</b> <code>/api/v1/attendance/qr/issue</code></summary>
+          <div class="endpoint">
+            <p class="access">Asprak yang ditugaskan · 200</p>
+            <p>Kirim <code>{"sessionId":"sesi123"}</code>. API memakai QR yang masih aktif atau menerbitkan QR baru yang berlaku 15 menit. Gunakan <code>qrPayload</code> langsung sebagai teks QR dan <code>validForMs</code> sebagai sisa waktu tampil. Simpan payload QR di luar log.</p>
+            <pre><code>{
+  "sessionId": "sesi123",
+  "qrPayload": "{\"v\":1,\"sessionId\":\"sesi123\",\"token\":\"&lt;token-qr&gt;\"}",
+  "expiresAt": "2027-01-20T02:15:00.000Z",
+  "validForMs": 900000
+}</code></pre>
+          </div>
+        </details>
+        <details>
+          <summary><b class="post">POST</b> <code>/api/v1/attendance/qr/active</code></summary>
+          <div class="endpoint">
+            <p class="access">Asprak yang ditugaskan · 200 atau 204</p>
+            <p>Kirim <code>{"sessionId":"sesi123"}</code> untuk membaca QR yang masih berlaku. Bentuk respons <code>200</code> sama dengan penerbitan QR. Jika QR aktif tidak tersedia, hasilnya <code>204</code>.</p>
+          </div>
+        </details>
+        <details>
+          <summary><b class="post">POST</b> <code>/api/v1/attendance/qr/validate</code></summary>
+          <div class="endpoint">
+            <p class="access">Praktikan dengan keanggotaan kelas aktif · 200</p>
+            <p>Kirim <code>sessionId</code> dan teks asli hasil pemindaian sebagai <code>qrPayload</code>. Respons <code>data</code> berisi <code>sessionId</code> dan <code>qrVerified: true</code>. Pencatatan presensi dan validasi lokasi dilakukan melalui check-in.</p>
+          </div>
+        </details>
+        <details>
+          <summary><b class="post">POST</b> <code>/api/v1/attendance/check-in</code></summary>
+          <div class="endpoint">
+            <p class="access">Praktikan dengan keanggotaan kelas aktif · 200</p>
+            <p>Kirim ID sesi, teks QR hasil pemindaian, dan lokasi perangkat. <code>capturedAt</code> adalah waktu pengambilan lokasi dalam milidetik Unix. Secara bawaan, lokasi paling lama berusia 60 detik, pergeseran waktu ke depan maksimal 10 detik, dan <code>accuracyMeters</code> maksimal 50 meter. Radius diambil dari laboratorium yang tertaut ke sesi.</p>
+            <pre><code>{
+  "sessionId": "sesi123",
+  "qrPayload": "{\"v\":1,\"sessionId\":\"sesi123\",\"token\":\"&lt;token-qr&gt;\"}",
+  "location": {
+    "latitude": -7.05,
+    "longitude": 110.44,
+    "accuracyMeters": 12.5,
+    "capturedAt": 1800410400000
+  }
+}</code></pre>
+            <p>Respons memuat waktu check-in server, status ketepatan waktu, durasi keterlambatan, dan ID denda jika ada. Jika respons terputus, periksa catatan partisipasi sebelum mencoba ulang. <code>409 ALREADY_CHECKED_IN</code> berarti kehadiran sudah tercatat.</p>
+            <pre><code>{
+  "ok": true,
+  "data": {
+    "sessionId": "sesi123",
+    "status": "present",
+    "attendanceStatus": "on_time",
+    "lateMinutes": 0,
+    "fineId": null,
+    "checkedInAt": "2027-01-20T02:00:02.000Z"
+  }
+}</code></pre>
+          </div>
+        </details>
+      </section>
+
+      <section id="pembayaran">
+        <h2>Pembayaran</h2>
+        <p>LabCheckIn terhubung ke Midtrans Sandbox. Gunakan <code>orderId</code> dari hasil checkout untuk memeriksa status pesanan.</p>
+        <details>
+          <summary><b class="post">POST</b> <code>/api/v1/payments/create-transaction</code></summary>
+          <div class="endpoint">
+            <p class="access">Praktikan pemilik denda · 200</p>
+            <p>Kirim <code>{"fineId":"sesi123_praktikan123"}</code>. Respons <code>data</code> berisi <code>orderId</code>, <code>fineId</code>, <code>amount</code> (rupiah), <code>snapToken</code>, <code>redirectUrl</code>, dan <code>status: "pending"</code>. Buka <code>redirectUrl</code> untuk melanjutkan pembayaran. Jika pesanan sebelumnya masih menunggu konfirmasi, API dapat mengembalikan <code>409 PAYMENT_PENDING</code>.</p>
+          </div>
+        </details>
+        <details>
+          <summary><b class="post">POST</b> <code>/api/v1/payments/midtrans-webhook</code></summary>
+          <div class="endpoint">
+            <p class="access">Notifikasi Midtrans bertanda tangan · 200</p>
+            <p>Midtrans mengirim notifikasi JSON dengan <code>order_id</code>, <code>status_code</code>, <code>gross_amount</code>, dan <code>signature_key</code>. API memverifikasi tanda tangan sebelum memproses notifikasi dan memeriksa status langsung ke Midtrans jika pesanan yang tersimpan masih perlu diperbarui. Respons sukses berupa <code>{"ok":true}</code>.</p>
+          </div>
+        </details>
+        <details>
+          <summary><b class="get">GET</b> <code>/api/v1/payments/:orderId/status</code></summary>
+          <div class="endpoint">
+            <p class="access">Praktikan pemilik pesanan · 200</p>
+            <p>Membaca status pesanan dan memeriksanya ke Midtrans jika status tersimpan belum <code>success</code>. Respons <code>data</code> berisi <code>orderId</code>, <code>fineId</code>, <code>status</code> (<code>pending</code>, <code>success</code>, atau <code>failed</code>), dan <code>paidAt</code> (waktu ISO atau <code>null</code>).</p>
+          </div>
+        </details>
+        <details>
+          <summary><b class="get">GET</b> <code>/api/v1/payments/:orderId/snapshot</code></summary>
+          <div class="endpoint">
+            <p class="access">Praktikan pemilik pesanan · 200</p>
+            <p>Membaca status transaksi yang tersimpan di Firestore. Bentuk respons sama dengan endpoint status.</p>
+          </div>
+        </details>
+        <details>
+          <summary><b class="get">GET</b> <code>/api/v1/payments/history</code></summary>
+          <div class="endpoint">
+            <p class="access">Praktikan · 200</p>
+            <p>Kirim parameter <code>count</code> antara 1–100. Untuk halaman lanjutan, isi <code>after</code> dengan <code>id</code> transaksi terakhir dari halaman sebelumnya. <code>data</code> berisi daftar transaksi pengguna, diurutkan dari yang terbaru berdasarkan <code>createdAt</code>.</p>
+            <pre><code>/api/v1/payments/history?count=20</code></pre>
+          </div>
+        </details>
+        <details>
+          <summary><b class="get">GET</b> <code>/api/v1/payments/coordinator-report</code></summary>
+          <div class="endpoint">
+            <p class="access">Aslab · 200</p>
+            <p>Kirim <code>start</code> dan <code>end</code> dalam UTC ISO 8601 dengan milidetik. Rentang harus positif dan paling lama 32 hari. API memilih transaksi berdasarkan <code>createdAt</code> sejak <code>start</code> hingga sebelum <code>end</code>. <code>data</code> memuat daftar transaksi beserta <code>duplicateSettlementOf</code> dan <code>reconciliationStatus</code> jika tersedia.</p>
+            <pre><code>/api/v1/payments/coordinator-report?start=2027-01-01T00:00:00.000Z&amp;end=2027-02-01T00:00:00.000Z</code></pre>
+          </div>
+        </details>
+      </section>
+
+      <section id="perangkat">
+        <h2>Token perangkat</h2>
+        <p>Simpan <code>installationId</code> yang stabil untuk setiap instalasi. ID harus terdiri dari 16–128 huruf Latin, angka, garis bawah, atau tanda hubung. Gunakan token push yang diperoleh dari Expo.</p>
+        <details>
+          <summary><b class="post">POST</b> <code>/api/device-tokens</code></summary>
+          <div class="endpoint">
+            <p class="access">Firebase · 204</p>
+            <p>Mendaftarkan <code>installationId</code> dan <code>expoPushToken</code>. <code>detachKey</code> bersifat opsional. Jika digunakan, buat 32 byte acak kriptografis dan enkode ke base64url tanpa padding. Buat kunci baru pada setiap login baru, lalu gunakan kunci yang sama saat memperbarui registrasi tersebut sebelum masa berlakunya habis dalam tujuh hari.</p>
+            <pre><code>{
+  "installationId": "&lt;id-instalasi&gt;",
+  "expoPushToken": "ExponentPushToken[...]",
+  "detachKey": "&lt;kunci-pelepasan&gt;"
+}</code></pre>
+          </div>
+        </details>
+        <details>
+          <summary><b class="post">POST</b> <code>/api/device-tokens/detach</code></summary>
+          <div class="endpoint">
+            <p class="access">Kunci pelepasan · 204</p>
+            <p>Kirim <code>installationId</code> dan <code>detachKey</code> dari registrasi yang ingin dilepas. Permintaan tetap dapat dikirim setelah keluar dari Firebase. Percobaan ulang dengan kunci lama yang sudah dilepas juga mengembalikan <code>204</code>.</p>
+          </div>
+        </details>
+        <details>
+          <summary><b class="delete">DELETE</b> <code>/api/device-tokens</code></summary>
+          <div class="endpoint">
+            <p class="access">Firebase · 204</p>
+            <p>Kirim JSON berisi <code>installationId</code> untuk menghapus registrasi lama yang dibuat tanpa <code>detachKey</code>.</p>
+          </div>
+        </details>
+      </section>
+
+      <section id="izin">
+        <h2>Peninjauan izin</h2>
+        <p>Bentuk parameter <code>:leaveId</code> dari ID sesi dan UID praktikan dengan <code>encodeURIComponent(JSON.stringify([sessionId, studentId]))</code>. Keputusan yang berhasil tersimpan mengembalikan <code>data</code> berisi <code>sessionId</code>, <code>studentId</code>, <code>status</code>, <code>reviewedBy</code>, <code>reviewNote</code>, dan <code>notification</code> dengan informasi antrean.</p>
+        <details>
+          <summary><b class="post">POST</b> <code>/api/leave/:leaveId/approve</code></summary>
+          <div class="endpoint">
+            <p class="access">Asprak yang ditugaskan · 200</p>
+            <p>Menyetujui permohonan izin yang masih menunggu. Isi permintaan boleh kosong atau memuat <code>reviewNote</code> hingga 500 karakter setelah spasi di tepi dihapus.</p>
+          </div>
+        </details>
+        <details>
+          <summary><b class="post">POST</b> <code>/api/leave/:leaveId/reject</code></summary>
+          <div class="endpoint">
+            <p class="access">Asprak yang ditugaskan · 200</p>
+            <p>Menolak permohonan izin yang masih menunggu. <code>reviewNote</code> wajib diisi dengan 5–500 karakter setelah spasi di tepi dihapus.</p>
+            <pre><code>{"reviewNote":"Mohon lampirkan surat keterangan yang sesuai."}</code></pre>
+          </div>
+        </details>
+        <p>Jika respons terputus dan percobaan ulang menghasilkan <code>409 CONFLICT</code>, muat ulang catatan izin untuk melihat keputusan yang tersimpan.</p>
+      </section>
+
+      <section id="galat">
+        <h2>Respons galat</h2>
+        <p>Gunakan status HTTP dan <code>error.code</code> untuk menentukan tindakan aplikasi. Pesan yang diterima dari server dapat berbahasa Inggris.</p>
+        <pre><code>{"ok":false,"error":{"code":"NOT_FOUND","message":"Route not found."}}</code></pre>
+        <table>
+          <thead><tr><th scope="col">HTTP</th><th scope="col">Kondisi</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">400</th><td>Permintaan, parameter, atau JSON tidak valid. Contoh <code>VALIDATION_ERROR</code>, <code>INVALID_JSON</code>, dan <code>QR_INVALID</code>.</td></tr>
+            <tr><th scope="row">401</th><td><code>UNAUTHENTICATED</code>. ID token hilang atau ditolak.</td></tr>
+            <tr><th scope="row">403</th><td>Akses ditolak. Contoh <code>FORBIDDEN</code>, <code>NOT_ENROLLED</code>, dan <code>OUTSIDE_GEOFENCE</code>.</td></tr>
+            <tr><th scope="row">404</th><td><code>NOT_FOUND</code>. Rute atau data tidak ditemukan.</td></tr>
+            <tr><th scope="row">409</th><td>Keadaan data menghalangi operasi. Contoh <code>CONFLICT</code>, <code>LAB_UNAVAILABLE</code>, <code>SESSION_NOT_OPEN</code>, dan <code>ALREADY_CHECKED_IN</code>.</td></tr>
+            <tr><th scope="row">410</th><td><code>QR_EXPIRED</code>. QR sudah kedaluwarsa.</td></tr>
+            <tr><th scope="row">413</th><td><code>PAYLOAD_TOO_LARGE</code>. Isi permintaan melebihi 16 KiB.</td></tr>
+            <tr><th scope="row">415</th><td><code>UNSUPPORTED_MEDIA_TYPE</code> atau <code>UNSUPPORTED_ENCODING</code>. Kirim JSON tanpa kompresi.</td></tr>
+            <tr><th scope="row">422</th><td><code>LOCATION_UNAVAILABLE</code>. Ambil ulang lokasi perangkat.</td></tr>
+            <tr><th scope="row">429</th><td><code>RATE_LIMITED</code>. Ikuti jeda pada header <code>Retry-After</code>.</td></tr>
+            <tr><th scope="row">500</th><td><code>INTERNAL_ERROR</code>. Server mengalami galat yang tak terduga.</td></tr>
+            <tr><th scope="row">503</th><td><code>SERVICE_UNAVAILABLE</code>. Layanan atau konfigurasi yang diperlukan belum tersedia.</td></tr>
+          </tbody>
+        </table>
+        <p>Rute API dibatasi hingga 120 permintaan per IP per menit per proses. Registrasi dan penghapusan token perangkat juga berbagi batas 20 permintaan per UID per menit per proses.</p>
+        <p><a href="#atas">Kembali ke atas</a></p>
+      </section>
+    </main>
+  </div>
+</body>
+</html>

@@ -30,8 +30,12 @@ app.get("/payment-return.html", (_req, res) => {
 });
 
   app.use("/api", createApiCors(corsAllowedOrigins));
+  app.get("/api/v1/docs/", (_req, res) => {
+    res.set("Content-Language", "id");
+    res.sendFile(path.resolve(import.meta.dirname, "../public/api-docs.html"));
+  });
   app.use(
-    "/api/v1",
+    "/api/v1/docs/",
     createRateLimiter(),
     express.json({ limit: "16kb", inflate: false }),
     createApiRouter(auth, firestore, locationPolicy),

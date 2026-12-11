@@ -8,6 +8,7 @@
 !src/**
 !public/
 !public/payment-return.html
+!public/api-docs.html
 
 src/**/.env
 src/**/.env.*

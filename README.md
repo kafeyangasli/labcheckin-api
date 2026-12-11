@@ -351,6 +351,8 @@ Environment variable yang tersedia pada shell memiliki prioritas terhadap nilai 
 
 ## Dokumentasi Endpoint
 
+Buka [dokumentasi API di browser](http://127.0.0.1:3000/api/v1/) saat server lokal berjalan. Di produksi, gunakan domain API dengan path `/api/v1/`.
+
 API menyediakan dua namespace utama:
 
 - `/api/v1` untuk autentikasi, presensi, pengelolaan katalog, penjadwalan, dan pembayaran.
